@@ -17,6 +17,9 @@ export interface SliderConfig {
 
 interface State {
   rows: RowState[];
+  /** Active view. */
+  mode: '2d' | '3d';
+  setMode: (m: '2d' | '3d') => void;
   /** Global time T (animation). */
   time: number;
   setTime: (t: number) => void;
@@ -43,6 +46,8 @@ const newId = () => `r${++counter}`;
 export const useStore = create<State>((set) => ({
   rows: [{ id: newId(), source: '', visible: true }],
   inputMode: 'math',
+  mode: '2d',
+  setMode: (mode) => set({ mode }),
   time: 0,
   setTime: (time) => set({ time }),
   sceneErrors: {},

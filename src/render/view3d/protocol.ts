@@ -50,22 +50,21 @@ export interface SceneResult3 {
   ms: number;
 }
 
+/** ArrayBuffers to transfer. Deduplicated: the components of a solid share one vertex buffer. */
 export function transferList3(res: SceneResult3): ArrayBuffer[] {
-  const out: ArrayBuffer[] = [];
+  const out = new Set<ArrayBuffer>();
   for (const g of res.geometry) {
-    for (const m of g.meshes)
-      out.push(
-        m.positions.buffer as ArrayBuffer,
-        m.normals.buffer as ArrayBuffer,
-        m.indices.buffer as ArrayBuffer,
-      );
-    for (const c of g.curves) out.push(c.buffer as ArrayBuffer);
-    if (g.arrows)
-      out.push(
-        g.arrows.origins.buffer as ArrayBuffer,
-        g.arrows.dirs.buffer as ArrayBuffer,
-        g.arrows.mags.buffer as ArrayBuffer,
-      );
+    for (const m of g.meshes) {
+      out.add(m.positions.buffer as ArrayBuffer);
+      out.add(m.normals.buffer as ArrayBuffer);
+      out.add(m.indices.buffer as ArrayBuffer);
+    }
+    for (const c of g.curves) out.add(c.buffer as ArrayBuffer);
+    if (g.arrows) {
+      out.add(g.arrows.origins.buffer as ArrayBuffer);
+      out.add(g.arrows.dirs.buffer as ArrayBuffer);
+      out.add(g.arrows.mags.buffer as ArrayBuffer);
+    }
   }
-  return out;
+  return [...out];
 }

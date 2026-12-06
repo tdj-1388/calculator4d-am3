@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRows, evaluateParams } from '@core/objects';
 import { meshArea, meshTopology, polylineLength } from '@core/geometry';
+import { transferList3 } from '../../../src/render/view3d/protocol';
 import { buildScene3 } from '../../../src/render/view3d/scene';
 import { makeSceneRequest3 } from '../../../src/render/view3d/request';
+
+function buildResult(sources: string[], R: number, quality: number) {
+  const a = analyzeRows(sources.map((source, i) => ({ id: String(i), source })));
+  const p = evaluateParams(a, {});
+  return buildScene3(makeSceneRequest3(1, a, () => true, p, 0, R, quality));
+}
 
 function build(sources: string[], R = 4, quality = 56) {
   const a = analyzeRows(sources.map((source, i) => ({ id: String(i), source })));
@@ -12,6 +19,12 @@ function build(sources: string[], R = 4, quality = 56) {
 }
 
 describe('buildScene3', () => {
+  it('transfer list has no duplicate buffers (solid components share vertices)', () => {
+    const res = buildResult(['x^2+y^2<=z<=1-x^2, x>=0, y>=0'], 1.3, 40);
+    const list = transferList3(res);
+    expect(new Set(list).size).toBe(list.length);
+  });
+
   it('T2 solid: 4 boundary components with their constraint labels', () => {
     const [g] = build(['x^2+y^2<=z<=1-x^2, x>=0, y>=0'], 1.3, 72);
     expect(g!.error).toBeUndefined();
