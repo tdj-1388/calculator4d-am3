@@ -72,3 +72,28 @@ test('cambio vista 3D → 2D → 3D: nessun errore di pagina e la vista 2D conse
   await page.waitForTimeout(500);
   expect(problems).toEqual([]);
 });
+
+test('vista 3D: allontanandosi con la rotellina il riquadro si allarga e il solido non viene più tagliato', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  // a cylinder of radius 5 and height 8: bigger than the initial box (±3), so it starts out cut
+  await page.getByLabel('Espressione').first().fill('x^2+y^2=25, -4<=z<=4');
+  await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: '3D' }).click();
+  await expect.poll(async () => (await scene3(page))?.half, { timeout: 20000 }).toBe(3);
+
+  const box = (await page.getByTestId('view3d').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 25; i++) await page.mouse.wheel(0, 400); // zoom out
+  await expect
+    .poll(async () => (await scene3(page))?.half, { timeout: 20000 })
+    .toBeGreaterThanOrEqual(8);
+
+  for (let i = 0; i < 60; i++) await page.mouse.wheel(0, -400); // zoom back in
+  await expect
+    .poll(async () => (await scene3(page))?.half, { timeout: 20000 })
+    .toBeLessThanOrEqual(3);
+  expect(problems).toEqual([]);
+});

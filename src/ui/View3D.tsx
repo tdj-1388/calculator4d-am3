@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { Line, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { getAnalysis, getParams, useStore } from '@state/store';
 import { SceneClient3 } from '../render/view3d/client';
 import type { MeshData, RowGeometry3, SceneResult3 } from '../render/view3d/protocol';
 import { makeSceneRequest3 } from '../render/view3d/request';
-import { HALF, QUALITY } from '../render/view3d/defaults';
-import { Axes, BOX_PLANES, Cage, FieldArrows } from './Decor3D';
+import { HALF, QUALITY, halfForDistance } from '../render/view3d/defaults';
+import { Axes, boxPlanes, Cage, FieldArrows } from './Decor3D';
 import { colorOf } from './palette';
 import './View3D.css';
 
@@ -29,6 +29,7 @@ function summary(res: SceneResult3) {
     if (g.error) errors++;
   }
   return {
+    half: res.box.hi[0],
     objects: res.geometry.length,
     meshes,
     triangles,
@@ -82,27 +83,29 @@ function Scene({
   opacity,
   clipZ,
   walls,
+  half,
 }: {
   geometry: RowGeometry3[];
   colors: Map<string, string>;
   opacity: number;
   clipZ: number | null;
   walls: boolean;
+  half: number;
 }) {
   const clip = useMemo(
     () => [
-      ...BOX_PLANES,
+      ...boxPlanes(half),
       ...(clipZ === null ? [] : [new THREE.Plane(new THREE.Vector3(0, 0, -1), clipZ)]),
     ],
-    [clipZ],
+    [clipZ, half],
   );
   return (
     <>
       <ambientLight intensity={0.7} />
       <directionalLight position={[5, -6, 8]} intensity={1.6} />
       <directionalLight position={[-5, 6, -3]} intensity={0.5} />
-      <Cage walls={walls} />
-      <Axes />
+      <Cage half={half} walls={walls} />
+      <Axes half={half} />
       {geometry.map((g) => {
         const color = colors.get(g.id) ?? '#0072B2';
         return (
@@ -127,7 +130,7 @@ function Scene({
                 lineWidth={2.5}
               />
             ))}
-            {g.arrows ? <FieldArrows field={g.arrows} /> : null}
+            {g.arrows ? <FieldArrows field={g.arrows} half={half} /> : null}
             {g.points.map((p, i) => (
               <mesh key={i} position={p}>
                 <sphereGeometry args={[0.08, 16, 16]} />
@@ -141,6 +144,19 @@ function Scene({
   );
 }
 
+/** Watches the camera distance and asks for a bigger/smaller sampled cube (with hysteresis). */
+function BoxLevel({ onLevel }: { onLevel: (half: number) => void }) {
+  const current = useRef(HALF);
+  useFrame(({ camera }) => {
+    const next = halfForDistance(camera.position.length(), current.current);
+    if (next !== current.current) {
+      current.current = next;
+      onLevel(next);
+    }
+  });
+  return null;
+}
+
 export default function View3D({ active }: { active: boolean }) {
   const [failure, setFailure] = useState<string | null>(null);
   const activeRef = useRef(active);
@@ -152,6 +168,7 @@ export default function View3D({ active }: { active: boolean }) {
     rows: useStore.getState().rows,
     sliders: useStore.getState().sliderValues,
     time: 0,
+    half: HALF,
   });
   const recompute = useRef<() => void>(() => undefined);
   const [result, setResult] = useState<SceneResult3 | null>(null);
@@ -159,6 +176,8 @@ export default function View3D({ active }: { active: boolean }) {
   const [clipOn, setClipOn] = useState(false);
   const [clipZ, setClipZ] = useState(0);
   const [walls, setWalls] = useState(false);
+  // Half-size of the sampled cube: follows the camera distance, so zooming out shows more of the space
+  const [half, setHalf] = useState(HALF);
 
   const rows = useStore((s) => s.rows);
   const sliderValues = useStore((s) => s.sliderValues);
@@ -182,7 +201,7 @@ export default function View3D({ active }: { active: boolean }) {
       (id) => vis.get(id) ?? true,
       params,
       t,
-      HALF,
+      inputs.current.half,
       QUALITY,
     );
     void c.request(req).then((res) => {
@@ -204,7 +223,7 @@ export default function View3D({ active }: { active: boolean }) {
 
   useEffect(() => {
     activeRef.current = active;
-    inputs.current = { rows, sliders: sliderValues, time };
+    inputs.current = { rows, sliders: sliderValues, time, half };
     recompute.current = recomputeImpl;
   });
   useEffect(() => {
@@ -217,7 +236,7 @@ export default function View3D({ active }: { active: boolean }) {
   }, []);
   useEffect(() => {
     recompute.current();
-  }, [rows, sliderValues, time, active]);
+  }, [rows, sliderValues, time, active, half]);
 
   const colors = useMemo(() => new Map(rows.map((r, i) => [r.id, colorOf(i)])), [rows]);
 
@@ -236,18 +255,20 @@ export default function View3D({ active }: { active: boolean }) {
       )}
       <Canvas
         frameloop={active ? 'always' : 'never'}
-        camera={{ position: [7.2, -8.4, 5.8], up: [0, 0, 1], fov: 45, near: 0.1, far: 200 }}
+        camera={{ position: [7.2, -8.4, 5.8], up: [0, 0, 1], fov: 45, near: 0.1, far: 6000 }}
         gl={{ localClippingEnabled: true, antialias: true }}
         dpr={[1, 2]}
       >
         <color attach="background" args={['#ffffff']} />
-        <OrbitControls makeDefault enableDamping />
+        <OrbitControls makeDefault enableDamping minDistance={1.5} maxDistance={3000} />
+        <BoxLevel onLevel={setHalf} />
         <Scene
           geometry={result?.geometry ?? []}
           colors={colors}
           opacity={opacity}
           clipZ={clipOn ? clipZ : null}
           walls={walls}
+          half={half}
         />
       </Canvas>
       <div className="view3d__tools">
@@ -272,8 +293,8 @@ export default function View3D({ active }: { active: boolean }) {
           Piano di taglio z ≤
           <input
             type="range"
-            min={-HALF}
-            max={HALF}
+            min={-half}
+            max={half}
             step={0.1}
             value={clipZ}
             aria-label="Quota del piano di taglio"
