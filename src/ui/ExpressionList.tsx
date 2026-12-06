@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 import { collectUserFunctions } from '@core/expr';
-import { analyzeRows, evaluateParams, type AnalyzedRow } from '@core/objects';
-import { DEFAULT_SLIDER, useStore } from '@state/store';
+import type { AnalyzedRow } from '@core/objects';
+import { DEFAULT_SLIDER, getAnalysis, getParams, useStore } from '@state/store';
 import { MathInput } from './MathInput';
 import { colorOf } from './palette';
 import './ExpressionList.css';
@@ -117,8 +117,9 @@ export function ExpressionList() {
   const addRow = useStore((s) => s.addRow);
   const setSlider = useStore((s) => s.setSlider);
   // a slider drag must not re-parse: analysis depends on rows only
-  const analysis = useMemo(() => analyzeRows(rows), [rows]);
-  const params = useMemo(() => evaluateParams(analysis, sliderValues), [analysis, sliderValues]);
+  const analysis = getAnalysis(rows);
+  const params = getParams(analysis, sliderValues);
+  const sceneErrors = useStore((s) => s.sceneErrors);
   const functions = useMemo(() => collectUserFunctions(rows.map((r) => r.source)), [rows]);
 
   return (
@@ -144,7 +145,9 @@ export function ExpressionList() {
               visible={rows[i]?.visible ?? true}
               functions={functions}
               {...(r.defines ? { value: params.values.get(r.defines) } : {})}
-              {...(params.errors.has(r.id) ? { evalError: params.errors.get(r.id) as string } : {})}
+              {...(params.errors.has(r.id) || sceneErrors[r.id]
+                ? { evalError: (params.errors.get(r.id) ?? sceneErrors[r.id]) as string }
+                : {})}
             />
           ))}
         </Suspense>

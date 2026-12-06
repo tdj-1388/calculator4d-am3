@@ -1,12 +1,11 @@
 import { ExpressionList } from './ExpressionList';
+import { View2D } from './View2D';
 
 export function App() {
   return (
-    <div style={{ display: 'flex', fontFamily: 'system-ui, sans-serif' }}>
+    <div style={{ display: 'flex', fontFamily: 'system-ui, sans-serif', height: '100vh' }}>
       <ExpressionList />
-      <main style={{ flex: 1, display: 'grid', placeItems: 'center', color: '#6b7280' }}>
-        <p>La vista grafica arriva nella Fase 2.</p>
-      </main>
+      <View2D />
     </div>
   );
 }

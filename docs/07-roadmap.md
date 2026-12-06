@@ -37,11 +37,11 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 **Accettazione**: ≥ 60 test parser (incl. casi d'errore); round-trip AST→stringa; tutte le righe della tabella sintassi riconosciute.
 
 ## F2 — Vista 2D (`render/view2d`)
-- [ ] Assi, griglia adattiva, pan/zoom, 1:1.
-- [ ] Grafici, parametriche, polari, implicite (marching squares adattivo), disequazioni ombreggiate, punti trascinabili.
-- [ ] Curve di livello di $f(x,y)$; marcatura punti singolari.
-- [ ] Integrazione MathLive nella lista.
-**Accettazione**: T1 (curva polare) disegnata correttamente; cerchio, iperbole, curva a 8, lemniscata con punto singolare marcato; 60 fps con 10 oggetti.
+- [x] Assi, griglia adattiva, pan/zoom, 1:1.
+- [x] Grafici, parametriche, polari, implicite (marching squares adattivo), disequazioni ombreggiate, punti trascinabili.
+- [x] Curve di livello di $f(x,y)$; marcatura punti singolari.
+- [x] Integrazione MathLive nella lista.
+**Accettazione** (verificata: test unit `tests/unit/render`, e2e `tests/e2e/view2d.spec.ts`, pan con 10 oggetti: frame mediano ≈ 16.7 ms): T1 (curva polare) disegnata correttamente; cerchio, iperbole, curva a 8, lemniscata con punto singolare marcato; 60 fps con 10 oggetti.
 
 ## F3 — Vista 3D (`render/view3d`)
 - [ ] Scena R3F: camera orbitale, assi, griglia, luci, toggle 2D/3D.

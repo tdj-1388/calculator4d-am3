@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { analyzeRows, evaluateParams, type Analysis, type ParamEvaluation } from '@core/objects';
 
 export interface RowState {
   id: string;
@@ -16,6 +17,12 @@ export interface SliderConfig {
 
 interface State {
   rows: RowState[];
+  /** Global time T (animation). */
+  time: number;
+  setTime: (t: number) => void;
+  /** Geometry errors per row id, reported by the 2D view. */
+  sceneErrors: Record<string, string>;
+  setSceneErrors: (e: Record<string, string>) => void;
   inputMode: InputMode;
   setInputMode: (m: InputMode) => void;
   toggleVisible: (id: string) => void;
@@ -36,6 +43,10 @@ const newId = () => `r${++counter}`;
 export const useStore = create<State>((set) => ({
   rows: [{ id: newId(), source: '', visible: true }],
   inputMode: 'math',
+  time: 0,
+  setTime: (time) => set({ time }),
+  sceneErrors: {},
+  setSceneErrors: (sceneErrors) => set({ sceneErrors }),
   setInputMode: (inputMode) => set({ inputMode }),
   toggleVisible: (id) =>
     set((s) => ({ rows: s.rows.map((r) => (r.id === id ? { ...r, visible: !r.visible } : r)) })),
@@ -62,3 +73,33 @@ export const useStore = create<State>((set) => ({
       },
     })),
 }));
+
+// Single-entry memoisation shared by the list and the views: analysis depends on rows only,
+// parameter values on the analysis plus the slider values (a slider drag does not re-parse).
+let lastRows: RowState[] | null = null;
+let lastAnalysis: Analysis | null = null;
+export function getAnalysis(rows: RowState[]): Analysis {
+  if (rows !== lastRows || !lastAnalysis) {
+    lastAnalysis = analyzeRows(rows);
+    lastRows = rows;
+  }
+  return lastAnalysis;
+}
+
+let lastParamsKey: { a: Analysis; v: Record<string, number> } | null = null;
+let lastParams: ParamEvaluation | null = null;
+export function getParams(
+  analysis: Analysis,
+  sliderValues: Record<string, number>,
+): ParamEvaluation {
+  if (
+    !lastParams ||
+    !lastParamsKey ||
+    lastParamsKey.a !== analysis ||
+    lastParamsKey.v !== sliderValues
+  ) {
+    lastParams = evaluateParams(analysis, sliderValues);
+    lastParamsKey = { a: analysis, v: sliderValues };
+  }
+  return lastParams;
+}
