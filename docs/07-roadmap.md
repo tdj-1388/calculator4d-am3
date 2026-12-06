@@ -22,7 +22,7 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 ## F0 — Setup progetto
 - [x] Vite + React + TS strict; ESLint, Prettier; alias `@core`, `@render`, `@ui`.
 - [x] Vitest + Playwright configurati; un test finto per ciascuno (verificati in locale).
-- [ ] GitHub Actions: lint + test + build su ogni push; deploy su GitHub Pages da `main`. (workflow scritti in `.github/workflows/`; da verificare dopo il primo push)
+- [x] GitHub Actions: lint + test + build su ogni push; deploy su GitHub Pages da `main`. (verificato: https://tdj-1388.github.io/calculator4d-am3/)
 - [x] Struttura cartelle di `docs/03`.
 - [x] `tests/golden/casi_verificati.py` eseguibile in CI (job Python con `pip install sympy`). (script verificato 38/38; job da verificare dopo il primo push)
 **Accettazione**: `npm run lint && npm run test && npm run build` verdi; pagina vuota online.
