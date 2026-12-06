@@ -53,13 +53,35 @@ describe('coordinate systems: classification', () => {
 });
 
 // Expected values by hand: sphere 4πR², cylinder 2πRh, cone lateral πR²sinφ₀·(ρ_max²/R²…), ball 4πR³/3.
+describe('the keypad tag wins over inference', () => {
+  it('spherical tag with a Cartesian clause on z stays spherical', () => {
+    const r = row('rho<=1, z>=0', 'spherical');
+    expect(r.coords).toBe('spherical');
+    expect(r.kind).toBe('solid');
+  });
+  it('polar tag with z is an explicit error', () => {
+    expect(row('rho<=1, z>=0', 'polar').error?.message).toMatch(/polari non c/);
+  });
+  it('upper half ball ρ ≤ 1, z ≥ 0: volume 2π/3 (half of 4π/3)', () => {
+    const g = geo('rho<=1, z>=0', 'spherical', 2, 56);
+    const parts = g.meshes;
+    const whole = {
+      positions: parts[0]!.positions,
+      normals: parts[0]!.normals,
+      indices: Uint32Array.from(parts.flatMap((m) => [...m.indices])),
+    };
+    expect(meshTopology(whole).closed).toBe(true);
+    expect(Math.abs(meshVolume(whole) / ((2 * PI) / 3) - 1)).toBeLessThan(0.02);
+  });
+});
+
 describe('coordinate systems: geometry', () => {
   it('spherical ρ = 2: area 16π', () => {
     const g = geo('rho=2', 'spherical');
     expect(g.error).toBeUndefined();
     expect(Math.abs(meshArea(g.meshes[0]!) / (16 * PI) - 1)).toBeLessThan(0.01);
   });
-  it('spherical ρ = 1 + cos φ (cardioid of revolution): area 32π/5 (from ∫ρ² sinφ √(1+…) , checked numerically below)', () => {
+  it('spherical ρ = 1 + cos φ (cardioid of revolution): area 32π/5 (from ∫ρ² sinφ √(1+…) )', () => {
     // surface of revolution of ρ = 1+cos φ: area = ∫0^π 2π ρ sinφ √(ρ²+ρ'²) dφ = 32π/5
     const g = geo('rho=1+cos(phi)');
     expect(Math.abs(meshArea(g.meshes[0]!) / ((32 * PI) / 5) - 1)).toBeLessThan(0.02);

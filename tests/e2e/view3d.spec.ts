@@ -39,9 +39,36 @@ test('vista 3D: T2 ha 4 componenti del bordo, sfera e campo si disegnano senza e
 
   // WebGL context really exists and the canvas drew something
   const hasGl = await page.evaluate(() => {
-    const c = document.querySelector('canvas');
+    const c = document.querySelector<HTMLCanvasElement>('[data-testid=view3d] canvas');
     return !!c && (c.getContext('webgl2') !== null || c.getContext('webgl') !== null);
   });
   expect(hasGl).toBe(true);
+  expect(problems).toEqual([]);
+});
+
+test('cambio vista 3D → 2D → 3D: nessun errore di pagina e la vista 2D conserva lo zoom', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  await page.getByLabel('Espressione').first().fill('x^2+y^2+z^2=4');
+  const toggle = page.getByRole('group', { name: 'Vista' });
+  const view2d = page.getByTestId('view2d');
+  await view2d.hover();
+  await page.mouse.wheel(0, -300); // zoom in
+  const zoomed = await view2d.getAttribute('data-view');
+  expect(zoomed).toBeTruthy();
+
+  await toggle.getByRole('button', { name: '3D' }).click();
+  await expect
+    .poll(async () => (await scene3(page))?.triangles, { timeout: 20000 })
+    .toBeGreaterThan(1000);
+  await toggle.getByRole('button', { name: '2D' }).click();
+  await expect(view2d).toBeVisible();
+  expect(await view2d.getAttribute('data-view')).toBe(zoomed);
+  await toggle.getByRole('button', { name: '3D' }).click();
+  await expect(page.getByTestId('view3d')).toBeVisible();
+  await page.waitForTimeout(500);
   expect(problems).toEqual([]);
 });

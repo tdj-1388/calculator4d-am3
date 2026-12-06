@@ -30,7 +30,9 @@ interface DragState {
 /** Hit radius (px) for dragging a point. */
 const HIT = 12;
 
-export function View2D() {
+export function View2D({ active }: { active: boolean }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const activeRef = useRef(active);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const readout = useRef<HTMLDivElement>(null);
@@ -60,7 +62,7 @@ export function View2D() {
   const recompute = useRef<() => void>(() => undefined);
   const recomputeImpl = () => {
     const c = client.current;
-    if (!c) return;
+    if (!c || !activeRef.current) return;
     if (busy.current) {
       queued.current = true;
       return;
@@ -82,6 +84,7 @@ export function View2D() {
     void c.request(req).then((res) => {
       busy.current = false;
       if (res) {
+        setFailure(null);
         sceneRef.current = res;
         imagesRef.current.clear();
         const errors: Record<string, string> = {};
@@ -113,12 +116,13 @@ export function View2D() {
   // Keep the refs in step with props/state (refs are only written in effects).
   useEffect(() => {
     lockedRef.current = locked;
+    activeRef.current = active;
     inputs.current = { rows, sliders: sliderValues, time };
     recompute.current = recomputeImpl;
   });
 
   useEffect(() => {
-    client.current = new SceneClient();
+    client.current = new SceneClient({ onFailure: (r) => setFailure(r) });
     recompute.current();
     return () => {
       client.current?.dispose();
@@ -129,7 +133,7 @@ export function View2D() {
   // inputs changed (rows, sliders, time) → new geometry
   useEffect(() => {
     recompute.current();
-  }, [rows, sliderValues, time]);
+  }, [rows, sliderValues, time, active]);
 
   // ---- drawing loop ------------------------------------------------------------------------------
   useEffect(() => {
@@ -294,6 +298,11 @@ export function View2D() {
       role="img"
       aria-label="Vista grafica 2D: trascina per spostare, rotellina per ingrandire, frecce e +/- da tastiera"
     >
+      {failure && (
+        <div className="viewfail" role="alert">
+          {failure}
+        </div>
+      )}
       <canvas ref={canvas} className="view2d__canvas" />
       <div className="view2d__tools" onPointerDown={(e) => e.stopPropagation()}>
         <button

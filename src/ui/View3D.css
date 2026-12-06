@@ -76,3 +76,19 @@
   background: #1f2937;
   color: #fff;
 }
+
+.viewfail {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: #fdecea;
+  color: #8a1c13;
+  border: 1px solid #f1b4ae;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font:
+    13px system-ui,
+    sans-serif;
+}

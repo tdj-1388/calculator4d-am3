@@ -77,10 +77,11 @@ export function applyCoordinates(clauses: Node[], tag?: CoordSystem): CoordResul
     const rv = usedVars(R);
     const V = L.name;
     let system: 'cylindrical' | 'spherical' | 'polar' | null;
-    if (V === 'phi' || rv.has('phi')) system = 'spherical';
+    // the system the user chose on the keypad wins over inference (z may then be a plain Cartesian clause)
+    if (T && V !== 'z') system = T;
+    else if (V === 'phi' || rv.has('phi')) system = 'spherical';
     else if (V === 'z') system = rv.has('rho') || rv.has('theta') ? 'cylindrical' : null;
     else if (rv.has('z')) system = 'cylindrical';
-    else if (T) system = T;
     else if (V === 'rho') system = 'polar';
     else
       return {
@@ -126,11 +127,15 @@ export function applyCoordinates(clauses: Node[], tag?: CoordSystem): CoordResul
       error: 'θ nelle disequazioni non è ancora supportato: usa x, y, z (o una forma ρ = f(θ, …))',
     };
   }
-  const system: 'polar' | 'cylindrical' | 'spherical' = all.has('phi')
-    ? 'spherical'
-    : all.has('z')
-      ? 'cylindrical'
-      : (T ?? 'polar');
+  if (tag === 'polar' && all.has('z')) {
+    return {
+      clauses,
+      system: 'polar',
+      error: 'In coordinate polari non c’è z: scegli la scheda cilindriche o sferiche',
+    };
+  }
+  const system: 'polar' | 'cylindrical' | 'spherical' =
+    T ?? (all.has('phi') ? 'spherical' : all.has('z') ? 'cylindrical' : 'polar');
   const planar = P('sqrt(x^2+y^2)');
   const rho = system === 'spherical' ? P('sqrt(x^2+y^2+z^2)') : planar;
   const map = new Map<string, Node>([['rho', rho]]);

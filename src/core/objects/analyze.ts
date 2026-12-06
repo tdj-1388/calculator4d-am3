@@ -337,43 +337,52 @@ export function analyzeRows(inputs: readonly RowInput[]): Analysis {
       dependsOnRows: [],
       ranges: [],
     };
-    const r = parseRow(inp.source, ctx);
-    if (!r.ok) {
-      const e: ParseError = r.error;
-      rows.push({ ...base, kind: 'invalid', error: e });
-      continue;
-    }
-    if (r.value.clauses.length === 0) {
-      base.parsed = r.value;
-      rows.push(base);
-      continue;
-    }
-    // rows written in ρ, θ, φ are rewritten to Cartesian/parametric form before classification
-    const co = applyCoordinates(r.value.clauses, inp.coords);
-    base.parsed = { ...r.value, clauses: co.clauses };
-    if (co.error) {
+    try {
+      const r = parseRow(inp.source, ctx);
+      if (!r.ok) {
+        const e: ParseError = r.error;
+        rows.push({ ...base, kind: 'invalid', error: e });
+        continue;
+      }
+      if (r.value.clauses.length === 0) {
+        base.parsed = r.value;
+        rows.push(base);
+        continue;
+      }
+      // rows written in ρ, θ, φ are rewritten to Cartesian/parametric form before classification
+      const co = applyCoordinates(r.value.clauses, inp.coords);
+      base.parsed = { ...r.value, clauses: co.clauses };
+      if (co.error) {
+        rows.push({
+          ...base,
+          coords: co.system,
+          kind: 'invalid',
+          error: { message: co.error, span: r.value.clauses[0]!.span },
+        });
+        continue;
+      }
+      const cls = classify(co.clauses);
+      const vars = sortVars(varsIn(...co.clauses));
+      const row: AnalyzedRow = {
+        ...base,
+        coords: cls.kind === 'polar' ? 'polar' : co.system,
+        kind: cls.kind,
+        vars,
+      };
+      if (cls.error) row.error = { message: cls.error, span: r.value.clauses[0]!.span };
+      if (cls.defines) row.defines = cls.defines;
+      if (cls.fnDef) row.fnDef = cls.fnDef;
+      row.ranges = extractRanges(co.clauses.slice(1));
+      bounds.set(inp.id, cls.bound);
+      rows.push(row);
+    } catch (e) {
+      // an unexpected failure on one row must not take the whole list down
       rows.push({
         ...base,
-        coords: co.system,
         kind: 'invalid',
-        error: { message: co.error, span: r.value.clauses[0]!.span },
+        error: { message: `Errore interno: ${(e as Error).message}`, span: [0, inp.source.length] },
       });
-      continue;
     }
-    const cls = classify(co.clauses);
-    const vars = sortVars(varsIn(...co.clauses));
-    const row: AnalyzedRow = {
-      ...base,
-      coords: cls.kind === 'polar' ? 'polar' : co.system,
-      kind: cls.kind,
-      vars,
-    };
-    if (cls.error) row.error = { message: cls.error, span: r.value.clauses[0]!.span };
-    if (cls.defines) row.defines = cls.defines;
-    if (cls.fnDef) row.fnDef = cls.fnDef;
-    row.ranges = extractRanges(co.clauses.slice(1));
-    bounds.set(inp.id, cls.bound);
-    rows.push(row);
   }
 
   // duplicate definitions: the first definer wins

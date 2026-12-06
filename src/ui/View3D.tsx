@@ -141,7 +141,9 @@ function Scene({
   );
 }
 
-export default function View3D() {
+export default function View3D({ active }: { active: boolean }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const activeRef = useRef(active);
   const wrap = useRef<HTMLDivElement>(null);
   const client = useRef<SceneClient3 | null>(null);
   const busy = useRef(false);
@@ -164,7 +166,7 @@ export default function View3D() {
 
   const recomputeImpl = () => {
     const c = client.current;
-    if (!c) return;
+    if (!c || !activeRef.current) return;
     if (busy.current) {
       queued.current = true;
       return;
@@ -186,6 +188,7 @@ export default function View3D() {
     void c.request(req).then((res) => {
       busy.current = false;
       if (res) {
+        setFailure(null);
         setResult(res);
         const errors: Record<string, string> = {};
         for (const g of res.geometry) if (g.error) errors[g.id] = g.error;
@@ -200,11 +203,12 @@ export default function View3D() {
   };
 
   useEffect(() => {
+    activeRef.current = active;
     inputs.current = { rows, sliders: sliderValues, time };
     recompute.current = recomputeImpl;
   });
   useEffect(() => {
-    client.current = new SceneClient3();
+    client.current = new SceneClient3({ onFailure: (r) => setFailure(r) });
     recompute.current();
     return () => {
       client.current?.dispose();
@@ -213,7 +217,7 @@ export default function View3D() {
   }, []);
   useEffect(() => {
     recompute.current();
-  }, [rows, sliderValues, time]);
+  }, [rows, sliderValues, time, active]);
 
   const colors = useMemo(() => new Map(rows.map((r, i) => [r.id, colorOf(i)])), [rows]);
 
@@ -225,7 +229,13 @@ export default function View3D() {
       role="img"
       aria-label="Vista grafica 3D: trascina per ruotare, rotellina per ingrandire, tasto destro per spostare"
     >
+      {failure && (
+        <div className="viewfail" role="alert">
+          {failure}
+        </div>
+      )}
       <Canvas
+        frameloop={active ? 'always' : 'never'}
         camera={{ position: [7.2, -8.4, 5.8], up: [0, 0, 1], fov: 45, near: 0.1, far: 200 }}
         gl={{ localClippingEnabled: true, antialias: true }}
         dpr={[1, 2]}
