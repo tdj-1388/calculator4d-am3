@@ -1,5 +1,6 @@
 import type { Node } from './ast';
 import { rationalize } from './compile';
+import { constFold } from './build';
 import { parseRow } from './parser';
 import type { Result } from './ast';
 
@@ -30,7 +31,6 @@ const FUNCS: Readonly<Record<string, string>> = {
   ln: 'log',
   log: 'log',
   sqrt: 'sqrt',
-  cbrt: 'cbrt',
   abs: 'Abs',
   sign: 'sign',
   atan2: 'atan2',
@@ -59,9 +59,24 @@ export function toSympy(n: Node): string {
       return n.name;
     case 'UnOp':
       return `(-${toSympy(n.arg)})`;
-    case 'BinOp':
+    case 'BinOp': {
+      if (n.op === '^') {
+        // x^(p/q) with q odd is the *real* root in this language (also for x < 0); SymPy's Pow is the principal one
+        const e = constFold(n.right);
+        const r = e !== undefined ? rationalize(e) : undefined;
+        if (r && r[1] > 1 && r[1] % 2 === 1) {
+          // |x|^(p/q)·sign(x)^p: the real root, as an explicit formula (SymPy's real_root yields a Piecewise)
+          const b = toSympy(n.left);
+          return `(Abs(${b}) ** Rational(${r[0]}, ${r[1]}) * sign(${b}) ** ${r[0] < 0 ? `(${r[0]})` : r[0]})`;
+        }
+      }
       return `(${toSympy(n.left)} ${n.op === '^' ? '**' : n.op} ${toSympy(n.right)})`;
+    }
     case 'Call': {
+      if (n.fn === 'cbrt') {
+        const b = toSympy(n.args[0] as Node);
+        return `(Abs(${b}) ** Rational(1, 3) * sign(${b}))`;
+      }
       const f = FUNCS[n.fn];
       if (!f)
         throw new SympyError(
@@ -113,7 +128,11 @@ export function symbolNames(n: Node, into = new Set<string>()): Set<string> {
  * Anything with complex numbers (`I`) or unevaluated objects is reported as an error, not guessed.
  */
 export function fromSympyStr(s: string): Result<Node> {
-  if (/\bI\b|\boo\b|\bzoo\b|\bnan\b|Integral|Sum|Piecewise|Derivative|Subs|Matrix|\[/.test(s)) {
+  if (
+    /\bI\b|\boo\b|\bzoo\b|\bnan\b|Integral|Sum|Piecewise|Derivative|Subs|Matrix|real_root|\[/.test(
+      s,
+    )
+  ) {
     return {
       ok: false,
       error: { message: `Risultato non convertibile: ${s}`, span: [0, s.length] },

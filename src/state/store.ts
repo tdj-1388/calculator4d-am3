@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CasStatus } from '../cas/client';
 import {
   analyzeRows,
   evaluateParams,
@@ -25,6 +26,9 @@ export interface SliderConfig {
 
 interface State {
   rows: RowState[];
+  /** State of the CAS worker (Pyodide + SymPy). */
+  cas: { status: CasStatus; detail?: string };
+  setCas: (status: CasStatus, detail?: string) => void;
   /** Active view. */
   mode: '2d' | '3d';
   setMode: (m: '2d' | '3d') => void;
@@ -57,6 +61,8 @@ const newId = () => `r${++counter}`;
 
 export const useStore = create<State>((set) => ({
   rows: [{ id: newId(), source: '', visible: true }],
+  cas: { status: 'idle' },
+  setCas: (status, detail) => set({ cas: detail ? { status, detail } : { status } }),
   coordTab: 'cartesian',
   setCoordTab: (coordTab) => set({ coordTab }),
   setRowCoords: (id, coords) =>

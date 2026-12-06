@@ -56,12 +56,12 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 **Accettazione** (verificata: `tests/unit/expr/coords.test.ts` con valori a mano — sfera ρ=2 area 16π, cilindro ρ=1,0≤z≤2 area 4π, cono φ=π/4 area 2√2π, palla ρ≤1 volume 4π/3, ρ=1+cosφ area 32π/5 — ed e2e `tests/e2e/keypad.spec.ts`).
 
 ## F4 — CAS worker (`cas/`)
-- [ ] Worker Pyodide + SymPy, caricamento lazy, indicatore di stato, timeout/annullamento.
-- [ ] Conversione AST ↔ SymPy con test di round-trip.
-- [ ] API base: `simplify`, `diff`, `jacobian`, `solve`, `series`, `integrate`, `Matrix.exp`.
-- [ ] Cache risultati per hash richiesta.
-- [ ] Misurare tempi di caricamento e decidere eventuali ottimizzazioni.
-**Accettazione**: chiamate CAS da UI non bloccano il rendering; timeout gestito; T7 riprodotto via CAS.
+- [x] Worker Pyodide + SymPy, caricamento lazy, indicatore di stato, timeout/annullamento. — `src/cas/{worker,client,engine}.ts`, `python/api.py`; indicatore `CAS: …` nella lista, pulsante Annulla.
+- [x] Conversione AST ↔ SymPy con test di round-trip. — `core/expr/sympy.ts`; radice reale `x^(p/q)` come `|x|^(p/q)·sign(x)^p`; test di accordo numerico via Pyodide.
+- [x] API base: `simplify`, `diff`, `jacobian`, `solve`, `series`, `integrate` (iterati, estremi ±oo), `matrixExp`, più `equal` (verifica esatta) e `echo`.
+- [x] Cache risultati per richiesta (LRU 200) e condivisione delle chiamate identiche in volo.
+- [x] Misurare tempi di caricamento: Pyodide + SymPy da CDN, browser freddo, headless: **≈ 10 s** al primo risultato (4–6 s in Node con cache dei wheel). Decisione: nessuna ottimizzazione ora (caricamento lazy al primo uso; la UI non si blocca). Da rivalutare: copia locale dei file Pyodide (~30 MB) per uso offline.
+**Accettazione** (verificata: `tests/unit/cas/*` — T7 e T8 (autovalori) via CAS con i valori dell'oracolo, client con worker finto per timeout/riavvio/cache; e2e `tests/e2e/cas.spec.ts`: la vista 2D resta reattiva durante il caricamento): chiamate CAS da UI non bloccano il rendering; timeout gestito; T7 riprodotto via CAS.
 
 ## F5 — Varietà, Dini, Taylor, estremi (`core/manifolds`, `cas/python/dini.py`…)
 - [ ] Rango/regolarità e insiemi critici ("quali livelli sono regolari").

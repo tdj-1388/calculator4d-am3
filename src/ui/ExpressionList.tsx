@@ -2,6 +2,7 @@ import { Suspense, useMemo } from 'react';
 import { collectUserFunctions } from '@core/expr';
 import type { AnalyzedRow } from '@core/objects';
 import { DEFAULT_SLIDER, getAnalysis, getParams, useStore } from '@state/store';
+import { CasChip, CasPanel } from './CasPanel';
 import { Keypad } from './Keypad';
 import { MathInput } from './MathInput';
 import { TextInput } from './TextInput';
@@ -158,6 +159,7 @@ export function ExpressionList() {
     <aside className="list" aria-label="Lista espressioni">
       <div className="list__head">
         <h1>Espressioni</h1>
+        <CasChip />
         <div className="mode" role="group" aria-label="Modalità di input">
           <button aria-pressed={inputMode === 'math'} onClick={() => setInputMode('math')}>
             Matematico
@@ -211,6 +213,7 @@ export function ExpressionList() {
           })}
         </section>
       )}
+      <CasPanel />
       <Keypad />
     </aside>
   );

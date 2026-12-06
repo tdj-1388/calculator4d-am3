@@ -133,3 +133,11 @@ interface Step {
 - Rendering 60 fps con ≤ 20 oggetti tipici. [obiettivo]
 - Marching cubes: griglia adattiva 64³ di default, 128³ su richiesta. [Inferenza: valori da tarare]
 - Mai chiamare il CAS dentro il loop di rendering.
+
+## CAS: decisioni di F4
+- **Hosting**: Pyodide (versione fissata in `src/cas/version.ts`, uguale alla devDependency `pyodide` usata dai test) e SymPy si scaricano da jsDelivr al primo uso simbolico; nessun file Pyodide nel repository. Gli e2e del CAS e i test `tests/unit/cas` richiedono quindi rete.
+- **Timeout**: GitHub Pages non permette gli header COOP/COEP, quindi niente `SharedArrayBuffer`/interruzione cooperativa: un timeout (10 s, caricamento 120 s) termina il worker e lo riavvia (Pyodide si ricarica alla chiamata successiva).
+- **Contratto dei worker** (`render/common/workerClient.ts`): ogni richiesta si risolve sempre (errore del worker, messaggio illeggibile, timeout → `null` + `onFailure`); `{seq, error}` = il worker ha fallito, `{seq, ok:false, error}` = errore matematico del CAS (nessun riavvio). La geometria consegna solo l'ultima richiesta (`latestOnly`), il CAS le consegna tutte.
+- **Sicurezza**: il Python valuta solo testo prodotto dal nostro stampatore (`toSympy`), con `eval` senza builtin e nomi in whitelist; i simboli dell'utente sono sempre `Symbol` (nessun conflitto con `beta`, `E`, …).
+- **Nessun risultato inventato**: se l'integrale non è in forma chiusa o il CAS non risponde si restituisce un errore; il fallback numerico dichiarato (badge «numerico») arriva con i primi strumenti d'esame (F5+).
+

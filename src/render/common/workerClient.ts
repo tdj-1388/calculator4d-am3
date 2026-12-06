@@ -12,6 +12,13 @@ export interface WorkerClientOptions {
   timeoutMs?: number;
   /** Called when a request fails (worker error, bad message, timeout) with a user-facing reason. */
   onFailure?: (reason: string) => void;
+  /**
+   * `true` (default, geometry): only the newest request is delivered, older ones resolve to `null`.
+   * `false` (CAS): every request is delivered, in order.
+   */
+  latestOnly?: boolean;
+  /** Messages without a `seq` (status events such as «CAS caricato»). */
+  onEvent?: (data: unknown) => void;
 }
 
 /** Replies of a worker may carry an error string instead of a result. */
@@ -32,6 +39,8 @@ export class WorkerClient<Req extends { seq: number }, Res extends { seq: number
   >();
   private readonly timeoutMs: number;
   private readonly onFailure: ((reason: string) => void) | undefined;
+  private readonly latestOnly: boolean;
+  private readonly onEvent: ((data: unknown) => void) | undefined;
 
   constructor(
     private readonly make: () => WorkerLike,
@@ -39,6 +48,8 @@ export class WorkerClient<Req extends { seq: number }, Res extends { seq: number
   ) {
     this.timeoutMs = opts.timeoutMs ?? 30_000;
     this.onFailure = opts.onFailure;
+    this.latestOnly = opts.latestOnly ?? true;
+    this.onEvent = opts.onEvent;
     this.worker = this.spawn();
   }
 
@@ -46,14 +57,19 @@ export class WorkerClient<Req extends { seq: number }, Res extends { seq: number
     const w = this.make();
     w.onmessage = (e: MessageEvent) => {
       const res = e.data as WithError<Res>;
+      if (res?.seq === undefined) {
+        this.onEvent?.(e.data);
+        return;
+      }
       const p = this.pending.get(res.seq);
       if (!p) return;
       clearTimeout(p.timer);
       this.pending.delete(res.seq);
-      if (res.error) {
+      // `{seq, error}` = the worker itself failed; replies carrying their own `ok` flag (CAS) are results
+      if (res.error && typeof (res as { ok?: unknown }).ok !== 'boolean') {
         this.onFailure?.(res.error);
         p.resolve(null);
-      } else p.resolve(res.seq === this.latest ? res : null);
+      } else p.resolve(!this.latestOnly || res.seq === this.latest ? res : null);
     };
     w.onerror = (e: ErrorEvent) => this.fail(`Errore nel worker: ${e.message || 'sconosciuto'}`);
     w.onmessageerror = () => this.fail('Messaggio del worker non leggibile');
@@ -84,9 +100,9 @@ export class WorkerClient<Req extends { seq: number }, Res extends { seq: number
     return ++this.latest;
   }
 
-  request(req: Req): Promise<Res | null> {
+  request(req: Req, timeoutMs = this.timeoutMs): Promise<Res | null> {
     // older pending requests will never be delivered
-    for (const [seq, p] of this.pending) {
+    for (const [seq, p] of this.latestOnly ? this.pending : []) {
       if (seq < req.seq) {
         clearTimeout(p.timer);
         p.resolve(null);
@@ -96,10 +112,8 @@ export class WorkerClient<Req extends { seq: number }, Res extends { seq: number
     return new Promise((resolve) => {
       const timer = setTimeout(
         () =>
-          this.fail(
-            `Calcolo interrotto: nessuna risposta entro ${Math.round(this.timeoutMs / 1000)} s`,
-          ),
-        this.timeoutMs,
+          this.fail(`Calcolo interrotto: nessuna risposta entro ${Math.round(timeoutMs / 1000)} s`),
+        timeoutMs,
       );
       this.pending.set(req.seq, { resolve, timer });
       this.worker.postMessage(req);
