@@ -1,0 +1,151 @@
+[
+ {
+  "nome": "lemniscata (x^2+y^2)^2=x^2-y^2",
+  "expr": "(x^2+y^2)^2-(x^2-y^2)",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "curva a 8 di Gerono x^2(1-x^2)=y^2 (lez. 08/10, r=1)",
+  "expr": "x^2*(1-x^2)-y^2",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "cuspide y^2=x^3",
+  "expr": "y^2-x^3",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "punto isolato x^2+y^2=0",
+  "expr": "x^2+y^2",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "incrocio x^2-y^2=0",
+  "expr": "x^2-y^2",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "folium di Descartes x^3+y^3=3xy",
+  "expr": "x^3+y^3-3*x*y",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "cubica nodale y^2=x^2(x+1)",
+  "expr": "y^2-x^2*(x+1)",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "cardioide cartesiana (x^2+y^2-x)^2=x^2+y^2",
+  "expr": "(x^2+y^2-x)^2-(x^2+y^2)",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "lemniscata traslata in (1,-1/2)",
+  "expr": "((x-1)^2+(y+1/2)^2)^2-((x-1)^2-(y+1/2)^2)",
+  "level": 0,
+  "singolari": [
+   [
+    1.0,
+    -0.5
+   ]
+  ]
+ },
+ {
+  "nome": "due singolarità x^2(x-1)^2=y^2",
+  "expr": "x^2*(x-1)^2-y^2",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    1.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "cerchio x^2+y^2=1",
+  "expr": "x^2+y^2",
+  "level": 1,
+  "singolari": []
+ },
+ {
+  "nome": "iperbole x^2-y^2=1",
+  "expr": "x^2-y^2",
+  "level": 1,
+  "singolari": []
+ },
+ {
+  "nome": "livello critico del punto sella x^2-y^2=0",
+  "expr": "x^2-y^2",
+  "level": 0,
+  "singolari": [
+   [
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ {
+  "nome": "ellisse x^2+4y^2=4",
+  "expr": "x^2+4*y^2",
+  "level": 4,
+  "singolari": []
+ },
+ {
+  "nome": "livello regolare di x^2-y^2 (c=2)",
+  "expr": "x^2-y^2",
+  "level": 2,
+  "singolari": []
+ }
+]
