@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install sympy==1.12
+      - name: Verifica casi d'oro (exit 1 se un caso fallisce)
+        run: python3 tests/golden/casi_verificati.py "$RUNNER_TEMP/casi.json"
+      - name: Il JSON committato coincide con l'oracolo
+        run: diff tests/golden/casi_attesi.json "$RUNNER_TEMP/casi.json"

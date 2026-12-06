@@ -1,0 +1,138 @@
+# 07 — Roadmap: scaletta di costruzione
+
+Principio: **verticale prima che larga**. Ogni fase produce qualcosa di usabile e deployato.
+Ogni fase = 1 branch, più commit piccoli, test verdi, aggiornamento di questo file (spunta ✅).
+Le stime sono indicative [speculation]: dipendono dal tempo disponibile.
+
+```
+F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 CAS worker
+                                                              │
+         ┌────────────────────┬───────────────────┬──────────┴─────────┐
+         ▼                    ▼                   ▼                    ▼
+   F5 Varietà+Dini      F6 Tempo/4D        F7 Integrazione       F8 EDO
+         └──────────┬─────────┴──────────┬────────┘                    │
+                    ▼                    ▼                             │
+              F9 Campi + teoremi integrali (Gauss/Green/Stokes) ◄──────┘
+                    ▼
+              F10 Procedimento, esempi, condivisione ─► F11 Portfolio
+```
+
+---
+
+## F0 — Setup progetto
+
+- [x] Vite + React + TS strict; ESLint, Prettier; alias `@core`, `@render`, `@ui`.
+- [ ] Vitest + Playwright configurati; un test finto per ciascuno. (Vitest ✅; Playwright configurato, in attesa di `npx playwright install chromium`.)
+- [ ] GitHub Actions: lint + test + build su ogni push; deploy su GitHub Pages da `main`. (workflow scritti in `.github/workflows/`, da verificare dopo il primo push.)
+- [x] Struttura cartelle di `docs/03`.
+- [ ] `tests/golden/casi_verificati.py` eseguibile in CI (job Python con `pip install sympy`). (job scritto; script verificato in locale 38/38.)
+      **Accettazione**: `npm run lint && npm run test && npm run build` verdi; pagina vuota online.
+
+> Prompt Claude Code: _"Leggi CLAUDE.md e docs/03-architettura.md. Esegui la Fase F0 della roadmap: scaffolding completo, CI e deploy. Non scrivere ancora logica matematica."_
+
+## F1 — Motore espressioni (`core/expr`, `core/objects`)
+
+- [ ] Tokenizer + parser Pratt (moltiplicazione implicita, funzioni, tuple, relazioni, apici `'`).
+- [ ] AST → funzione JS compilata; grafo dipendenze tra righe; parametri → slider.
+- [ ] Inferenza `ObjKind` (tabella sintassi in `docs/04`).
+- [ ] Derivata simbolica leggera (gradiente/jacobiana numerica veloce).
+- [ ] UI minima: lista espressioni (testo ASCII), slider, errori per riga.
+      **Accettazione**: ≥ 60 test parser (incl. casi d'errore); round-trip AST→stringa; tutte le righe della tabella sintassi riconosciute.
+
+## F2 — Vista 2D (`render/view2d`)
+
+- [ ] Assi, griglia adattiva, pan/zoom, 1:1.
+- [ ] Grafici, parametriche, polari, implicite (marching squares adattivo), disequazioni ombreggiate, punti trascinabili.
+- [ ] Curve di livello di $f(x,y)$; marcatura punti singolari.
+- [ ] Integrazione MathLive nella lista.
+      **Accettazione**: T1 (curva polare) disegnata correttamente; cerchio, iperbole, curva a 8, lemniscata con punto singolare marcato; 60 fps con 10 oggetti.
+
+## F3 — Vista 3D (`render/view3d`)
+
+- [ ] Scena R3F: camera orbitale, assi, griglia, luci, toggle 2D/3D.
+- [ ] Superfici grafico/parametriche, curve 3D, implicite (marching cubes in worker), solidi da disuguaglianze con componenti del bordo colorate.
+- [ ] Campi vettoriali con frecce instanziate.
+- [ ] Piani di taglio, trasparenza.
+      **Accettazione**: T2 (solido $E$) con le 4 componenti di $\partial E$ distinte; sfera, toro, elica, Möbius; campo $(y,-x,0)$.
+
+## F4 — CAS worker (`cas/`)
+
+- [ ] Worker Pyodide + SymPy, caricamento lazy, indicatore di stato, timeout/annullamento.
+- [ ] Conversione AST ↔ SymPy con test di round-trip.
+- [ ] API base: `simplify`, `diff`, `jacobian`, `solve`, `series`, `integrate`, `Matrix.exp`.
+- [ ] Cache risultati per hash richiesta.
+- [ ] Misurare tempi di caricamento e decidere eventuali ottimizzazioni.
+      **Accettazione**: chiamate CAS da UI non bloccano il rendering; timeout gestito; T7 riprodotto via CAS.
+
+## F5 — Varietà, Dini, Taylor, estremi (`core/manifolds`, `cas/python/dini.py`…)
+
+- [ ] Rango/regolarità e insiemi critici ("quali livelli sono regolari").
+- [ ] Tangente/normale in due modi; visualizzazione affine.
+- [ ] Taylor libero di grado $k$ con overlay; Hessiana e natura.
+- [ ] **Taylor implicito di grado $k$** (due metodi, confronto) + Dini per sistemi.
+- [ ] Inversa locale + Taylor dell'inversa.
+- [ ] Conversione forme (grafico↔parametrica↔cartesiana, implicitizzazione).
+- [ ] Lagrange + wizard estremi assoluti su compatto.
+- [ ] Steps per ogni strumento con riferimenti lezione.
+      **Accettazione**: T1(c), T3, T4, T5, T6, T10 riprodotti esattamente con procedimento.
+
+## F6 — Tempo e "4D"
+
+- [ ] Variabile globale `T` + player.
+- [ ] $f:\mathbb{R}^3\to\mathbb{R}$: livelli animati, fette con mappa colore, nuvola colorata, restrizione a curva.
+- [ ] Qualsiasi oggetto può dipendere da `T` (ricomputo mesh incrementale/throttled).
+      **Accettazione**: $f=x^2+y^2-z^2$ con livelli $c=T\in[-1,1]$ mostra il passaggio iperboloide a 2 falde → cono → 1 falda in modo fluido.
+
+## F7 — Integrazione (`core/integration`)
+
+- [ ] Region model + region builder UI.
+- [ ] Slicing per fili/strati, scelta ordine, estremi automatici (con fallback manuale verificato numericamente).
+- [ ] Libreria coordinate (convenzioni corso), proposta automatica, riscrittura integrale e dominio.
+- [ ] Simmetrie; integrabilità al variare di $\alpha$.
+- [ ] Area, volume, baricentro, inerzia, Guldino; integrali su varietà (Gram).
+- [ ] Verifica numerica indipendente sempre attiva.
+      **Accettazione**: T1(b), T2 (volume, area $C$), T7 riprodotti; per T2 il volume esce uguale con almeno 2 ordini/fette diversi e in coordinate adatte.
+
+## F8 — EDO (`core/ode`)
+
+- [ ] RK45 con eventi; orbite avanti/indietro; stima intervallo massimale.
+- [ ] Campo di direzioni (scalari), ritratto in fase (2D), click per dato iniziale.
+- [ ] Equilibri + classificazione, nulline, integrali primi (verifica + ricerca guidata), energia.
+- [ ] Analisi C–L a priori con spiegazione.
+- [ ] Iterate di Picard animate.
+- [ ] Lineari: $e^{tA}$ simbolica, variazione costanti, somiglianza, Eulero; classificazione ritratto lineare.
+- [ ] Sistemi 3D animati.
+      **Accettazione**: T8, T9 riprodotti; ritratto di Lotka–Volterra con orbite chiuse; pendolo con separatrici.
+
+## F9 — Campi e teoremi integrali (`core/fields`)
+
+- [ ] div/rot con mappa colore; linee di flusso.
+- [ ] Circuitazione, flusso (formula del determinante), potenziale.
+- [ ] Orientazione indotta sul bordo (convenzione corso) visualizzata con frecce.
+- [ ] Modalità "Verifica teorema": Gauss, Green, Kelvin–Stokes, gradiente, con tabella contributi per componente.
+      **Accettazione**: T2(c) Gauss e T2(d) Kelvin–Stokes (dopo averli aggiunti all'oracolo); verifica su calotta sferica (lez. 06/11).
+
+## F10 — Procedimento, esempi, condivisione
+
+- [ ] StepsPanel definitivo, copia LaTeX.
+- [ ] Libreria esempi da `docs/06` + backlog.
+- [ ] Stato in URL, localStorage, export PNG (poi SVG/LaTeX).
+- [ ] Onboarding con esempi.
+      **Accettazione**: un appello completo (24/01/2025) navigabile dall'inizio alla fine nell'app.
+
+## F11 — Rifinitura portfolio
+
+- [ ] README con GIF/screenshot, architettura, come contribuire.
+- [ ] Copertura `core/` ≥ 80%, e2e sui flussi principali.
+- [ ] Accessibilità (tastiera, contrasto), tema scuro.
+- [ ] Performance: profiling, lazy loading, bundle analysis.
+- [ ] Licenza, CHANGELOG, versione 1.0.
+
+---
+
+## Come usare questa roadmap con Claude Code
+
+1. Avvia Claude Code nella cartella `calcolatrice-an3/`.
+2. Prompt tipo: _"Leggi CLAUDE.md e docs/07-roadmap.md. Lavora sulla fase Fx. Prima proponi un piano di task (max 10), poi implementa un task alla volta con test. Alla fine aggiorna le checkbox."_
+3. Per una feature matematica: _"Prima di implementare, aggiungi il caso a tests/golden/casi_verificati.py, eseguilo, poi scrivi il test TS che usa il valore atteso."_
+4. Per nuove lezioni del corso: _"Leggi ../latex/<data>_trascritta.tex e aggiorna docs/01-programma-corso.md e, se serve, docs/02."_

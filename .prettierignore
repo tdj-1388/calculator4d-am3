@@ -1,0 +1,5 @@
+docs
+CLAUDE.md
+tests/golden
+package-lock.json
+dist
