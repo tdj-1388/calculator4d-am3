@@ -1,10 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('scrivere una riga ne mostra il tipo, gli errori e gli slider', async ({ page }) => {
+/** Raccoglie errori di pagina e di console (DoD: nessun errore in console). */
+function watchProblems(page: Page): string[] {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+  page.on('response', (r) => r.status() >= 400 && problems.push(`http ${r.status()}: ${r.url()}`));
+  return problems;
+}
+
+test('modalità testo: tipo, errori, slider, parametri', async ({ page }) => {
+  const problems = watchProblems(page);
   await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
   const first = page.getByLabel('Espressione').first();
 
   await first.fill('x^2+y^2=1');
@@ -22,5 +30,46 @@ test('scrivere una riga ne mostra il tipo, gli errori e gli slider', async ({ pa
   await first.fill('2+');
   await expect(page.getByTestId('error').first()).toBeVisible();
   await expect(page.getByTestId('kind').first()).toHaveText('errore');
-  expect(problems).toEqual([]); // DoD: nessun errore in console
+  expect(problems).toEqual([]);
+});
+
+test('modalità matematica: formula composta (frazione, apice, arcsin) digitata con la tastiera', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  const field = page.locator('math-field').first();
+  await field.waitFor();
+  await field.click();
+  await expect
+    .poll(() => field.evaluate((el: HTMLElement & { hasFocus(): boolean }) => el.hasFocus()))
+    .toBe(true);
+  await page.waitForTimeout(300); // MathLive scarta il primo tasto se arriva prima che il focus sia attivo
+  // x^2 + arcsin(x) - 1/x^2 : l'apice e la frazione si chiudono con la freccia destra
+  await page.keyboard.type('x^2');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('+arcsin(x)-1/x^2');
+
+  // la sorgente canonica ASCII si legge passando alla modalità testo
+  await page.getByRole('button', { name: 'Testo' }).click();
+  const src = await page.getByLabel('Espressione').first().inputValue();
+  expect(src.replace(/\s/g, '')).toMatch(
+    /^x\^2\+arcsin\(x\)-1\/x\^2$|^x\^2\+arcsin\(x\)-1\/\(x\^2\)$/,
+  );
+  await expect(page.getByTestId('kind').first()).toHaveText('funzione');
+  expect(problems).toEqual([]);
+});
+
+test('una sorgente ASCII viene mostrata come formula composta', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  await page.getByLabel('Espressione').first().fill('x^2+arcsin(x)-1/x^2');
+  await page.getByRole('button', { name: 'Matematico' }).click();
+  const field = page.locator('math-field').first();
+  await field.waitFor();
+  await expect
+    .poll(async () => field.evaluate((el: HTMLElement & { value: string }) => el.value))
+    .toBe('x^{2}+\\arcsin\\left(x\\right)-\\frac{1}{x^{2}}');
+  expect(problems).toEqual([]);
 });

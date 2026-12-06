@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
-import type { AnalyzedRow } from '@core/objects';
-import { evaluateParams, analyzeRows } from '@core/objects';
+import { Suspense, useMemo } from 'react';
+import { collectUserFunctions } from '@core/expr';
+import { analyzeRows, evaluateParams, type AnalyzedRow } from '@core/objects';
 import { DEFAULT_SLIDER, useStore } from '@state/store';
+import { MathInput } from './MathInput';
+import { colorOf } from './palette';
 import './ExpressionList.css';
 
 const KIND_LABEL: Record<string, string> = {
@@ -28,23 +30,60 @@ const KIND_LABEL: Record<string, string> = {
   invalid: 'errore',
 };
 
-function Row({ row, value, evalError }: { row: AnalyzedRow; value?: number; evalError?: string }) {
+interface RowProps {
+  row: AnalyzedRow;
+  index: number;
+  visible: boolean;
+  functions: ReadonlySet<string>;
+  value?: number;
+  evalError?: string;
+}
+
+function Row({ row, index, visible, functions, value, evalError }: RowProps) {
   const setSource = useStore((s) => s.setSource);
   const removeRow = useStore((s) => s.removeRow);
+  const toggleVisible = useStore((s) => s.toggleVisible);
+  const inputMode = useStore((s) => s.inputMode);
   const error = row.error?.message ?? evalError;
+  const classes = ['row', error ? 'row--error' : '', visible ? '' : 'row--hidden'].join(' ');
   return (
-    <li className={`row ${error ? 'row--error' : ''}`} data-testid="row" data-kind={row.kind}>
+    <li
+      className={classes}
+      style={{ ['--row-color' as string]: colorOf(index) }}
+      data-testid="row"
+      data-kind={row.kind}
+    >
       <div className="row__main">
-        <input
-          className="row__input"
-          aria-label="Espressione"
-          spellCheck={false}
-          autoComplete="off"
-          value={row.source}
-          placeholder="es. f(x,y)=x^2-y^2"
-          onChange={(e) => setSource(row.id, e.target.value)}
-        />
-        <button className="row__del" aria-label="Elimina riga" onClick={() => removeRow(row.id)}>
+        <div className="row__field">
+          {inputMode === 'math' ? (
+            <MathInput
+              source={row.source}
+              functions={functions}
+              ariaLabel="Espressione"
+              placeholder={'f\\left(x,y\\right)=x^{2}-y^{2}'}
+              onChange={(ascii) => setSource(row.id, ascii)}
+            />
+          ) : (
+            <input
+              className="row__input"
+              aria-label="Espressione"
+              spellCheck={false}
+              autoComplete="off"
+              value={row.source}
+              placeholder="es. f(x,y)=x^2-y^2"
+              onChange={(e) => setSource(row.id, e.target.value)}
+            />
+          )}
+        </div>
+        <button
+          className="row__btn"
+          aria-label={visible ? 'Nascondi' : 'Mostra'}
+          aria-pressed={visible}
+          onClick={() => toggleVisible(row.id)}
+        >
+          {visible ? '◉' : '○'}
+        </button>
+        <button className="row__btn" aria-label="Elimina riga" onClick={() => removeRow(row.id)}>
           ×
         </button>
       </div>
@@ -73,23 +112,42 @@ export function ExpressionList() {
   const rows = useStore((s) => s.rows);
   const sliderValues = useStore((s) => s.sliderValues);
   const sliderConfig = useStore((s) => s.sliderConfig);
+  const inputMode = useStore((s) => s.inputMode);
+  const setInputMode = useStore((s) => s.setInputMode);
   const addRow = useStore((s) => s.addRow);
   const setSlider = useStore((s) => s.setSlider);
   // a slider drag must not re-parse: analysis depends on rows only
   const analysis = useMemo(() => analyzeRows(rows), [rows]);
   const params = useMemo(() => evaluateParams(analysis, sliderValues), [analysis, sliderValues]);
+  const functions = useMemo(() => collectUserFunctions(rows.map((r) => r.source)), [rows]);
 
   return (
     <aside className="list" aria-label="Lista espressioni">
+      <div className="list__head">
+        <h1>Espressioni</h1>
+        <div className="mode" role="group" aria-label="Modalità di input">
+          <button aria-pressed={inputMode === 'math'} onClick={() => setInputMode('math')}>
+            Matematico
+          </button>
+          <button aria-pressed={inputMode === 'text'} onClick={() => setInputMode('text')}>
+            Testo
+          </button>
+        </div>
+      </div>
       <ul className="list__rows">
-        {analysis.rows.map((r) => (
-          <Row
-            key={r.id}
-            row={r}
-            {...(r.defines ? { value: params.values.get(r.defines) } : {})}
-            {...(params.errors.has(r.id) ? { evalError: params.errors.get(r.id) as string } : {})}
-          />
-        ))}
+        <Suspense fallback={null}>
+          {analysis.rows.map((r, i) => (
+            <Row
+              key={r.id}
+              row={r}
+              index={i}
+              visible={rows[i]?.visible ?? true}
+              functions={functions}
+              {...(r.defines ? { value: params.values.get(r.defines) } : {})}
+              {...(params.errors.has(r.id) ? { evalError: params.errors.get(r.id) as string } : {})}
+            />
+          ))}
+        </Suspense>
       </ul>
       <button className="list__add" onClick={() => addRow()}>
         + nuova riga
