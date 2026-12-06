@@ -30,6 +30,23 @@ const KIND_LABEL: Record<string, string> = {
   invalid: 'errore',
 };
 
+const ONLY_3D = new Set([
+  'graph3d',
+  'implicit3d',
+  'solid',
+  'parametric3d-curve',
+  'parametric3d-surface',
+  'field3d',
+]);
+const ONLY_2D = new Set(['graph2d', 'implicit2d', 'region2d', 'parametric2d', 'polar']);
+
+/** Hint shown when the row is not drawn in the active view. */
+function otherViewHint(kind: string, mode: '2d' | '3d'): string | null {
+  if (mode === '2d' && ONLY_3D.has(kind)) return 'visibile nella vista 3D';
+  if (mode === '3d' && ONLY_2D.has(kind)) return 'visibile nella vista 2D';
+  return null;
+}
+
 interface RowProps {
   row: AnalyzedRow;
   index: number;
@@ -44,6 +61,8 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
   const removeRow = useStore((s) => s.removeRow);
   const toggleVisible = useStore((s) => s.toggleVisible);
   const inputMode = useStore((s) => s.inputMode);
+  const mode = useStore((s) => s.mode);
+  const hint = otherViewHint(row.kind, mode);
   const error = row.error?.message ?? evalError;
   const classes = ['row', error ? 'row--error' : '', visible ? '' : 'row--hidden'].join(' ');
   return (
@@ -92,6 +111,11 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
           <span className="row__kind" data-testid="kind">
             {KIND_LABEL[row.kind] ?? row.kind}
           </span>
+          {hint && (
+            <span className="row__hint" data-testid="view-hint">
+              {hint}
+            </span>
+          )}
           {row.kind === 'param' && value !== undefined && (
             <span className="row__value" data-testid="value">
               = {Number.isNaN(value) ? '—' : +value.toPrecision(10)}

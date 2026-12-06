@@ -6,10 +6,9 @@ import { getAnalysis, getParams, useStore } from '@state/store';
 import { SceneClient3 } from '../render/view3d/client';
 import type { ArrowField, MeshData, RowGeometry3, SceneResult3 } from '../render/view3d/protocol';
 import { makeSceneRequest3 } from '../render/view3d/request';
+import { HALF, QUALITY } from '../render/view3d/defaults';
 import { colorOf } from './palette';
 import './View3D.css';
-
-const HALF = 3; // world half-size of the sampled cube
 
 function summary(res: SceneResult3) {
   let meshes = 0,
@@ -76,7 +75,7 @@ function SurfaceMesh({
   );
 }
 
-function Arrows({ field, color }: { field: ArrowField; color: string }) {
+function Arrows({ field }: { field: ArrowField }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const n = field.mags.length;
   useLayoutEffect(() => {
@@ -99,13 +98,20 @@ function Arrows({ field, color }: { field: ArrowField; color: string }) {
       mat.compose(p, q, new THREE.Vector3(len, len, len));
       m.setMatrixAt(i, mat);
     }
+    const maxMag = field.mags.reduce((a, b) => Math.max(a, b), 0) || 1;
+    const lowC = new THREE.Color('#56B4E9');
+    const highC = new THREE.Color('#D55E00');
+    const col = new THREE.Color();
+    for (let i = 0; i < n; i++)
+      m.setColorAt(i, col.copy(lowC).lerp(highC, (field.mags[i] as number) / maxMag));
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.count = n;
     m.instanceMatrix.needsUpdate = true;
   }, [field, n]);
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, Math.max(1, n)]}>
       <coneGeometry args={[0.07, 1, 8]} />
-      <meshStandardMaterial color={color} />
+      <meshStandardMaterial color="#ffffff" />
     </instancedMesh>
   );
 }
@@ -181,7 +187,7 @@ function Scene({
                 lineWidth={2.5}
               />
             ))}
-            {g.arrows ? <Arrows field={g.arrows} color={color} /> : null}
+            {g.arrows ? <Arrows field={g.arrows} /> : null}
             {g.points.map((p, i) => (
               <mesh key={i} position={p}>
                 <sphereGeometry args={[0.08, 16, 16]} />
@@ -234,6 +240,7 @@ export default function View3D() {
       params,
       t,
       HALF,
+      QUALITY,
     );
     void c.request(req).then((res) => {
       busy.current = false;
@@ -270,7 +277,13 @@ export default function View3D() {
   const colors = useMemo(() => new Map(rows.map((r, i) => [r.id, colorOf(i)])), [rows]);
 
   return (
-    <div ref={wrap} className="view3d" data-testid="view3d">
+    <div
+      ref={wrap}
+      className="view3d"
+      data-testid="view3d"
+      role="img"
+      aria-label="Vista grafica 3D: trascina per ruotare, rotellina per ingrandire, tasto destro per spostare"
+    >
       <Canvas
         camera={{ position: [5.5, -6.5, 4.5], up: [0, 0, 1], fov: 45, near: 0.1, far: 200 }}
         gl={{ localClippingEnabled: true, antialias: true }}

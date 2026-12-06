@@ -166,3 +166,11 @@
   font-family: ui-monospace, monospace;
   font-weight: 600;
 }
+
+.row__hint {
+  font-size: 11px;
+  color: #9a5b00;
+  background: #fff4e0;
+  border-radius: 10px;
+  padding: 1px 8px;
+}

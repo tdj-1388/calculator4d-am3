@@ -46,7 +46,7 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 ## F3 — Vista 3D (`render/view3d`)
 - [x] Scena R3F: camera orbitale, assi, griglia, luci, toggle 2D/3D.
 - [x] Superfici grafico/parametriche, curve 3D, implicite (marching tetrahedra in worker, riquadro adattato all'oggetto), solidi da disuguaglianze con componenti del bordo colorate.
-- [x] Campi vettoriali con frecce instanziate.
+- [x] Campi vettoriali con frecce instanziate (lunghezza normalizzata, colore = modulo).
 - [x] Piani di taglio, trasparenza. — piano z ≤ c e opacità **globali**; per-oggetto e piani x/y restano da fare.
 **Accettazione** (verificata: `tests/unit/geometry/{mesh3d,solid}`, `tests/unit/render/scene3`, e2e `tests/e2e/view3d.spec.ts`; sfera area 4π, toro 4π²Rr e χ=0, elica 4π√2, T2: volume √2π/16, area C √2/3, 4 componenti): T2 (solido $E$) con le 4 componenti di $\partial E$ distinte; sfera, toro, elica, Möbius; campo $(y,-x,0)$.
 

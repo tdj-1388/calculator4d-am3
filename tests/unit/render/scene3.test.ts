@@ -1,8 +1,9 @@
 import { SCENA_3D } from '../../../src/examples/scena3d';
 import { describe, expect, it } from 'vitest';
 import { analyzeRows, evaluateParams } from '@core/objects';
-import { meshArea, meshTopology, polylineLength } from '@core/geometry';
+import { meshArea, meshTopology, meshVolume, polylineLength } from '@core/geometry';
 import { transferList3 } from '../../../src/render/view3d/protocol';
+import { HALF, QUALITY } from '../../../src/render/view3d/defaults';
 import { buildScene3 } from '../../../src/render/view3d/scene';
 import { makeSceneRequest3 } from '../../../src/render/view3d/request';
 
@@ -80,6 +81,22 @@ describe('buildScene3', () => {
   it('reports errors per row instead of throwing', () => {
     const [g] = build(['y=z^2+x']); // not z = f(x,y)
     expect(g).toBeDefined();
+  });
+});
+
+describe('T2 with the exact settings used by the app (fitBox, HALF, QUALITY)', () => {
+  const [g] = build(['x^2+y^2<=z<=1-x^2, x>=0, y>=0'], HALF, QUALITY);
+  const parts = g!.meshes;
+  const indices = Uint32Array.from(parts.flatMap((m) => [...m.indices]));
+  const whole = { positions: parts[0]!.positions, normals: parts[0]!.normals, indices };
+
+  it('boundary is closed, outward oriented, volume √2π/16', () => {
+    expect(meshTopology(whole).closed).toBe(true);
+    expect(Math.abs(meshVolume(whole) / ((Math.SQRT2 * Math.PI) / 16) - 1)).toBeLessThan(0.02);
+  });
+  it('component C (y = 0, constraint 3) has area √2/3', () => {
+    const C = parts.find((m) => m.constraint === 3)!;
+    expect(Math.abs(meshArea(C) / (Math.SQRT2 / 3) - 1)).toBeLessThan(0.04);
   });
 });
 

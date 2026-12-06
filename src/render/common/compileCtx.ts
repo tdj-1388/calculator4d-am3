@@ -84,12 +84,23 @@ export function rangeFor(
 }
 
 /** Atomic comparisons of a (possibly chained) relation as `d ⋈ 0` with d = lhs − rhs. */
-export function atoms(clauses: Node[]): { d: Node; op: '<' | '<=' | '>' | '>=' }[] {
-  const out: { d: Node; op: '<' | '<=' | '>' | '>=' }[] = [];
+export interface Atom {
+  /** lhs − rhs */
+  d: Node;
+  op: '<' | '<=' | '>' | '>=';
+  l: Node;
+  r: Node;
+}
+export function atoms(clauses: Node[]): Atom[] {
+  const out: Atom[] = [];
   for (const cl of clauses) {
     if (cl.type !== 'Relation') continue;
     cl.ops.forEach((op, i) => {
-      if (op !== '=') out.push({ d: sub(cl.operands[i] as Node, cl.operands[i + 1] as Node), op });
+      if (op !== '=') {
+        const l = cl.operands[i] as Node;
+        const r = cl.operands[i + 1] as Node;
+        out.push({ d: sub(l, r), op, l, r });
+      }
     });
   }
   return out;
