@@ -29,3 +29,7 @@ jobs:
         run: python3 tests/golden/casi_verificati.py "$RUNNER_TEMP/casi.json"
       - name: Il JSON committato coincide con l'oracolo
         run: diff tests/golden/casi_attesi.json "$RUNNER_TEMP/casi.json"
+      - name: Oracolo derivate (exit 1 se fallisce) e JSON committato coincide
+        run: |
+          python3 tests/golden/derivate.py "$RUNNER_TEMP/derivate.json"
+          diff tests/golden/derivate_attesi.json "$RUNNER_TEMP/derivate.json"

@@ -6,3 +6,4 @@ export * from './freevars';
 export * from './inline';
 export * from './compile';
 export { constFold } from './build';
+export * from './derive';
