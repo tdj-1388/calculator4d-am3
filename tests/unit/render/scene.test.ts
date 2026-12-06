@@ -217,3 +217,16 @@ describe('righe nascoste o non disegnabili', () => {
     expect(g.length).toBe(0); // solo i tipi 2D disegnabili sono nella richiesta
   });
 });
+
+describe('explicit parameter ranges override the defaults (regression)', () => {
+  it('(cos t, sin t), 0<=t<=4π is traced twice, not clipped at t = 10', () => {
+    const g = scene(['(cos(t), sin(t)), 0<=t<=4pi'], { half: 3 })[0]!;
+    const total = g.polylines.reduce((s, p) => {
+      let l = 0;
+      for (let i = 2; i < p.length; i += 2)
+        l += Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!);
+      return s + l;
+    }, 0);
+    expect(total).toBeCloseTo(4 * Math.PI, 1);
+  });
+});

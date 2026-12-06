@@ -6,7 +6,7 @@ import { meshArea, meshTopology, meshVolume, solidMesh, type Scalar3 } from '@co
 //   volume √2π/16, area of C (face y = 0, between z = x² and z = 1−x²) √2/3.
 const g: Scalar3[] = [
   (x, y, z) => x * x + y * y - z, // 0: paraboloid z = x²+y²
-  (x, y, z) => z - 1 + x * x, //     1: cylinder  z = 1−x²
+  (x, _y, z) => z - 1 + x * x, //     1: cylinder  z = 1−x²
   (x) => -x, //                      2: plane x = 0
   (_x, y) => -y, //                  3: plane y = 0 (component C)
 ];

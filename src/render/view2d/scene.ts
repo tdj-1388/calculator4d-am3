@@ -1,13 +1,4 @@
-import {
-  compileScalar,
-  constFold,
-  derivative,
-  inlineCalls,
-  substitute,
-  type FnDef,
-  type Node,
-  type ScalarFn,
-} from '@core/expr';
+import { constFold, derivative, substitute, type FnDef, type Node } from '@core/expr';
 import {
   findCriticalPoints,
   marchImplicit,
@@ -17,7 +8,6 @@ import {
   type CriticalFns,
   type Scalar2,
 } from '@core/geometry';
-import type { Range } from '@core/objects';
 import type {
   LevelCurve,
   RegionMask,
@@ -26,8 +16,17 @@ import type {
   SceneResult,
   SceneRow,
 } from './protocol';
-
-class RowError extends Error {}
+import {
+  atoms,
+  compile,
+  constValue,
+  fn1,
+  inline,
+  rangeFor,
+  RowError,
+  sub,
+  sym,
+} from '../common/compileCtx';
 
 interface Ctx {
   defs: Map<string, FnDef>;
@@ -42,30 +41,6 @@ interface Ctx {
 }
 
 const TWO_PI = 2 * Math.PI;
-const dummy = [0, 0] as const;
-const sym = (name: string): Node => ({ type: 'Sym', name, span: dummy });
-const sub = (a: Node, b: Node): Node => ({
-  type: 'BinOp',
-  op: '-',
-  left: a,
-  right: b,
-  span: dummy,
-});
-
-function inline(n: Node, c: Ctx): Node {
-  try {
-    return inlineCalls(n, c.defs);
-  } catch (e) {
-    throw new RowError((e as Error).message);
-  }
-}
-
-function compile(n: Node, vars: string[], c: Ctx): ScalarFn {
-  const r = compileScalar(inline(n, c), { vars, params: c.paramNames });
-  if (!r.ok) throw new RowError(r.error.message);
-  return r.value;
-}
-
 /** (x,y) ↦ number with the row's parameters bound. */
 function fn2(n: Node, c: Ctx, vars: [string, string] = ['x', 'y']): Scalar2 {
   const f = compile(n, vars, c);
@@ -75,23 +50,6 @@ function fn2(n: Node, c: Ctx, vars: [string, string] = ['x', 'y']): Scalar2 {
     v[1] = y;
     return f(v, c.paramValues);
   };
-}
-
-function fn1(n: Node, name: string, c: Ctx): (t: number) => number {
-  const f = compile(n, [name], c);
-  const v = [0];
-  return (t) => {
-    v[0] = t;
-    return f(v, c.paramValues);
-  };
-}
-
-function constValue(n: Node, c: Ctx): number {
-  try {
-    return fn1(n, '_', c)(0);
-  } catch {
-    return NaN;
-  }
 }
 
 /** f, ∇f and Hessian of an (x,y) expression: symbolic when possible, finite differences otherwise. */
@@ -132,23 +90,6 @@ function relationOf(row: SceneRow): { L: Node; R: Node } {
   const m = row.clauses[0] as Node;
   if (m.type !== 'Relation' || m.operands.length !== 2) throw new RowError('Equazione non valida');
   return { L: m.operands[0] as Node, R: m.operands[1] as Node };
-}
-
-/** Parameter interval from the row's range clauses, intersected with `def`. */
-function rangeFor(ranges: Range[], name: string, def: [number, number], c: Ctx): [number, number] {
-  let [lo, hi] = def;
-  for (const r of ranges) {
-    if (r.variable !== name) continue;
-    if (r.lo) {
-      const v = constValue(r.lo, c);
-      if (Number.isFinite(v)) lo = Math.max(lo, v);
-    }
-    if (r.hi) {
-      const v = constValue(r.hi, c);
-      if (Number.isFinite(v)) hi = Math.min(hi, v);
-    }
-  }
-  return [lo, hi];
 }
 
 function empty(row: SceneRow): RowGeometry {
@@ -227,6 +168,7 @@ function parametric(row: SceneRow, g: RowGeometry, c: Ctx) {
     v,
     ['theta', 'phi', 'rho'].includes(v) ? [0, TWO_PI] : [-10, 10],
     c,
+    'default',
   );
   g.polylines = curve(
     (t, o) => {
@@ -243,7 +185,7 @@ function polar(row: SceneRow, g: RowGeometry, c: Ctx) {
   const { R } = relationOf(row);
   const v = row.vars.find((x) => !['x', 'y', 'z', 'T'].includes(x)) ?? 'theta';
   const r = fn1(R, v, c);
-  const [t0, t1] = rangeFor(row.ranges, v, [0, TWO_PI], c);
+  const [t0, t1] = rangeFor(row.ranges, v, [0, TWO_PI], c, 'default');
   g.polylines = curve(
     (t, o) => {
       const rr = r(t);
@@ -317,18 +259,6 @@ function levelCurves(row: SceneRow, g: RowGeometry, c: Ctx) {
     };
     g.levels.push(lc);
   }
-}
-
-/** Atomic comparisons of a (possibly chained) relation as `d ⋈ 0` with d = lhs − rhs. */
-function atoms(clauses: Node[]): { d: Node; op: '<' | '<=' | '>' | '>=' }[] {
-  const out: { d: Node; op: '<' | '<=' | '>' | '>=' }[] = [];
-  for (const cl of clauses) {
-    if (cl.type !== 'Relation') continue;
-    cl.ops.forEach((op, i) => {
-      if (op !== '=') out.push({ d: sub(cl.operands[i] as Node, cl.operands[i + 1] as Node), op });
-    });
-  }
-  return out;
 }
 
 function region(row: SceneRow, g: RowGeometry, c: Ctx) {
