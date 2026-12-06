@@ -225,3 +225,50 @@ describe('valutazione dei parametri', () => {
     expect(evaluateParams(a, {}).values.get('w')).toBeCloseTo(2 * Math.PI + Math.E, 12);
   });
 });
+
+describe('funzioni con corpo a tupla, nomi greci, insiemi di livello', () => {
+  it.each<[string, RowKind]>([
+    ['gamma(t)=(cos(t), sin(t), t)', 'parametric3d-curve'],
+    ['γ(t)=(cos t, sin t)', 'parametric2d'],
+    ['γ(t)=(cos t, sin t, t), 0<=t<=2pi', 'parametric3d-curve'],
+    ['F(x,y,z)=(y,-x,0)', 'field3d'],
+    ['G(x,y)=(y,-x)', 'field2d'],
+    ['Phi(u,v)=(u,v,u*v)', 'parametric3d-surface'],
+  ])('%s -> %s', (src, k) => {
+    const r = one(src);
+    expect(r.kind).toBe(k);
+    expect(r.defines).toBeTruthy();
+  });
+  it('γ è il nome gamma e non uno slider', () => {
+    const r = one('γ(t)=(cos t, sin t)');
+    expect(r.defines).toBe('gamma');
+    expect(r.freeParams).toEqual([]);
+  });
+  it('f(x,y)=1 dopo la definizione di f è una curva di livello (implicita), con dipendenza da f', () => {
+    const a = analyzeRows([
+      { id: 'f', source: 'f(x,y)=x^2+y^2' },
+      { id: 'c', source: 'f(x,y)=1' },
+      { id: 'd', source: 'f(x,y)=4' },
+    ]);
+    expect(a.rows.map((r) => r.kind)).toEqual(['function', 'implicit2d', 'implicit2d']);
+    expect(a.rows[1]!.defines).toBeUndefined();
+    expect(a.rows[1]!.dependsOnRows).toEqual(['f']);
+    expect(a.order.indexOf('f')).toBeLessThan(a.order.indexOf('c'));
+  });
+  it('un nome scalare duplicato resta un errore', () => {
+    const a = analyzeRows([
+      { id: '1', source: 'a=1' },
+      { id: '2', source: 'a=2' },
+    ]);
+    expect(a.rows[1]!.error?.message).toMatch(/già definito/);
+  });
+  it.each([
+    ['0<=t<=4pi', /disequazione non contiene/],
+    ['a<1', /disequazione non contiene/],
+    ['t^2+u=1', /equazione non contiene/],
+  ])('senza x,y,z: %s è un errore', (src, re) => {
+    const r = one(src);
+    expect(r.kind).toBe('invalid');
+    expect(r.error?.message).toMatch(re);
+  });
+});

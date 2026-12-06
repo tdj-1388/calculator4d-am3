@@ -7,7 +7,10 @@ const P_UNARY = 30;
 const P_POW = 40;
 const P_ATOM = 50;
 
+const isNeg = (n: Node): boolean => n.type === 'UnOp' || (n.type === 'Num' && n.value < 0);
+
 function prec(n: Node): number {
+  if (n.type === 'Num' && n.value < 0) return P_UNARY; // built ASTs may hold negative literals
   switch (n.type) {
     case 'BinOp':
       return n.op === '+' || n.op === '-' ? P_ADD : n.op === '^' ? P_POW : P_MUL;
@@ -54,7 +57,7 @@ export function print(n: Node): string {
         return `${wrap(left, prec(left) <= P_POW)}^${wrap(right, prec(right) < P_UNARY)}`;
       }
       const l = wrap(left, prec(left) < own);
-      const r = wrap(right, prec(right) <= own || right.type === 'UnOp');
+      const r = wrap(right, prec(right) <= own || isNeg(right));
       return `${l}${op}${r}`;
     }
   }

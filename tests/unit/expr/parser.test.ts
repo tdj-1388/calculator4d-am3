@@ -292,3 +292,17 @@ describe('print e round-trip', () => {
     expect(print(row('sin^2 x').clauses[0]!)).toBe('sin(x)^2');
   });
 });
+
+describe('input tipici da studente (pinnati)', () => {
+  it('1/2x = x/2', () => {
+    expect(parseOne('1/2x')).toBe('(* (/ 1 2) x)');
+  });
+  it('sin^-1 x = 1/sin(x), non arcsin', () => {
+    expect(parseOne('sin^-1 x')).toBe('(^ (sin x) (neg 1))');
+    expect(parseOne('asin x')).toBe('(asin x)');
+  });
+  it('lettere greche nei nomi di funzione', () => {
+    expect(collectUserFunctions(['γ(t)=(cos t, sin t)']).has('gamma')).toBe(true);
+    expect(parseOne('γ(1)+2', ['γ(t)=(t,t)'])).toContain('(gamma 1)');
+  });
+});

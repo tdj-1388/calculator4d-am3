@@ -155,3 +155,71 @@ describe('gradiente e jacobiana', () => {
     if (!r.ok) expect(r.error.message).toMatch(/min/);
   });
 });
+
+describe('print preserva il valore anche per AST costruiti (F4/F5 dipenderanno da questo)', () => {
+  it('literal negativo: (-2)^2 stampa con parentesi', async () => {
+    const { num, sym, pow, mul, sub } = await import('../../../src/core/expr/build');
+    const e = pow(num(-2), num(2));
+    const r = parseRow(print(e));
+    if (!r.ok) throw new Error(r.error.message);
+    expect(print(e)).toBe('(-2)^2');
+    expect(compileScalar(r.value.clauses[0] as Node, { vars: [], params: [] })).toMatchObject({
+      ok: true,
+    });
+    expect(print(mul(sym('x'), num(-2)))).toBe('x*(-2)');
+    expect(print(sub(sym('x'), num(-2)))).toBe('x-(-2)');
+  });
+
+  it.each(fixtures.filter((f) => !/\b(min|max)\(/.test(f.expr)).map((f) => [f.expr, f] as const))(
+    'gradiente di %s: print → parse → compila → stesso valore',
+    (_n, f) => {
+      const g = gradient(parseNode(f.expr), f.vars);
+      if (!g.ok) throw new Error(g.error.message);
+      const spec = { vars: f.vars, params: [] as string[] };
+      const pt = f.vars.map((v) => f.point[v] as number);
+      g.value.forEach((node) => {
+        const direct = compileScalar(node, spec);
+        const re = parseRow(print(node));
+        if (!re.ok || !direct.ok) throw new Error(`reparse di «${print(node)}» fallito`);
+        const viaText = compileScalar(re.value.clauses[0] as Node, spec);
+        if (!viaText.ok) throw new Error(viaText.error.message);
+        const a = direct.value(pt, []);
+        const b = viaText.value(pt, []);
+        expect(Math.abs(a - b)).toBeLessThanOrEqual(1e-12 * Math.max(1, Math.abs(a)));
+      });
+    },
+  );
+});
+
+describe('caso d’oro T1 (docs/06, appello 24/01/2025): tangente alla curva polare', () => {
+  it('γ(θ) = ρ(θ)(cosθ, sinθ), ρ = 3 − 2 sin 2θ: in θ=π/2 punto (0,3), direzione (−3,4)', () => {
+    // valori attesi dall'oracolo SymPy tests/golden/casi_verificati.py
+    const gold = JSON.parse(
+      readFileSync(new URL('../../golden/casi_attesi.json', import.meta.url), 'utf8'),
+    ) as { caso: string; valore: string }[];
+    expect(gold.find((c) => c.caso === 'T1 tangente: punto')?.valore).toBe('Matrix([[0], [3]])');
+    expect(gold.find((c) => c.caso === 'T1 tangente: direzione')?.valore).toBe(
+      'Matrix([[-3], [4]])',
+    );
+
+    const comps = ['(3-2sin(2theta))cos(theta)', '(3-2sin(2theta))sin(theta)'].map(parseNode);
+    const spec = { vars: ['theta'], params: [] as string[] };
+    const at = Math.PI / 2;
+    const P = compileVector(comps, spec);
+    const dd = comps.map((c) => {
+      const r = derivative(c, 'theta');
+      if (!r.ok) throw new Error(r.error.message);
+      return r.value;
+    });
+    const V = compileVector(dd, spec);
+    if (!P.ok || !V.ok) throw new Error('compile');
+    const p = new Float64Array(2);
+    const v = new Float64Array(2);
+    P.value([at], [], p);
+    V.value([at], [], v);
+    expect(p[0]).toBeCloseTo(0, 12);
+    expect(p[1]).toBeCloseTo(3, 12);
+    expect(v[0]).toBeCloseTo(-3, 12);
+    expect(v[1]).toBeCloseTo(4, 12);
+  });
+});

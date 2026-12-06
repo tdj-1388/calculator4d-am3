@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { AnalyzedRow } from '@core/objects';
-import { DEFAULT_SLIDER, derive, useStore } from '@state/store';
+import { evaluateParams, analyzeRows } from '@core/objects';
+import { DEFAULT_SLIDER, useStore } from '@state/store';
 import './ExpressionList.css';
 
 const KIND_LABEL: Record<string, string> = {
@@ -74,7 +75,9 @@ export function ExpressionList() {
   const sliderConfig = useStore((s) => s.sliderConfig);
   const addRow = useStore((s) => s.addRow);
   const setSlider = useStore((s) => s.setSlider);
-  const { analysis, params } = useMemo(() => derive(rows, sliderValues), [rows, sliderValues]);
+  // a slider drag must not re-parse: analysis depends on rows only
+  const analysis = useMemo(() => analyzeRows(rows), [rows]);
+  const params = useMemo(() => evaluateParams(analysis, sliderValues), [analysis, sliderValues]);
 
   return (
     <aside className="list" aria-label="Lista espressioni">

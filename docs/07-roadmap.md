@@ -24,7 +24,7 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 - [x] Vitest + Playwright configurati; un test finto per ciascuno (verificati in locale).
 - [x] GitHub Actions: lint + test + build su ogni push; deploy su GitHub Pages da `main`. (verificato: https://tdj-1388.github.io/calculator4d-am3/)
 - [x] Struttura cartelle di `docs/03`.
-- [x] `tests/golden/casi_verificati.py` eseguibile in CI (job Python con `pip install sympy`). (script verificato 38/38; job da verificare dopo il primo push)
+- [x] `tests/golden/casi_verificati.py` eseguibile in CI (job Python con `pip install sympy`). (script verificato 38/38; job CI verde)
 **Accettazione**: `npm run lint && npm run test && npm run build` verdi; pagina vuota online.
 > Prompt Claude Code: *"Leggi CLAUDE.md e docs/03-architettura.md. Esegui la Fase F0 della roadmap: scaffolding completo, CI e deploy. Non scrivere ancora logica matematica."*
 

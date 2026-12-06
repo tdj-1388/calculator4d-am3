@@ -129,6 +129,8 @@ function classify(clauses: Node[]): Cls {
   if (main.type === 'Relation') {
     const inequality = main.ops.some((o) => o !== '=');
     if (inequality) {
+      if (![...allVars].some((v) => SPACE.has(v)))
+        return fail('La disequazione non contiene x, y, z');
       return { kind: allVars.has('z') ? 'solid' : 'region2d', bound: new Set() };
     }
     if (main.operands.length !== 2) return fail('Catena di uguaglianze non supportata');
@@ -154,7 +156,15 @@ function classifyEquation(L: Node, R: Node, allVars: Set<string>): Cls {
       return fail('Gli argomenti di una funzione devono essere nomi distinti, ad esempio f(x,y)');
     }
     const params = names as string[];
-    return { kind: 'function', defines: L.fn, fnDef: { params, body: R }, bound: new Set(params) };
+    const bound = new Set(params);
+    // gamma(t)=(cos t, sin t, t) is a curve, F(x,y,z)=(y,-x,0) a field: only scalar bodies are functions
+    if (R.type === 'Tuple') {
+      const k = tupleKind(R);
+      return typeof k === 'string'
+        ? { kind: k, defines: L.fn, fnDef: { params, body: R }, bound }
+        : fail(k.error);
+    }
+    return { kind: 'function', defines: L.fn, fnDef: { params, body: R }, bound };
   }
   // y'=…  /  (x',y')=…
   if (L.type === 'Derivative') return { kind: 'ode-scalar', bound: derivBases(L) };
@@ -196,7 +206,8 @@ function classifyEquation(L: Node, R: Node, allVars: Set<string>): Cls {
     };
   }
   // implicit equation F(x,y)=G or F(x,y,z)=G
-  if (allVars.size === 0) return fail("L'equazione non contiene variabili x, y, z");
+  if (![...allVars].some((v) => SPACE.has(v)))
+    return fail("L'equazione non contiene variabili x, y, z");
   return { kind: allVars.has('z') ? 'implicit3d' : 'implicit2d', bound: new Set() };
 }
 
@@ -310,7 +321,23 @@ export function analyzeRows(inputs: readonly RowInput[]): Analysis {
   for (const row of rows) {
     if (!row.defines || row.kind === 'invalid') continue;
     const prev = definer.get(row.defines);
-    if (prev) {
+    const main = row.parsed?.clauses[0];
+    if (
+      prev &&
+      row.kind === 'function' &&
+      main?.type === 'Relation' &&
+      main.operands[0]?.type === 'Call'
+    ) {
+      // `f(x,y)=1` after `f` is defined: a level set of f, i.e. an implicit equation (Dini, curve di livello)
+      const hasSpace = row.vars.some((v) => SPACE.has(v));
+      delete row.defines;
+      delete row.fnDef;
+      if (hasSpace) row.kind = row.vars.includes('z') ? 'implicit3d' : 'implicit2d';
+      else {
+        row.kind = 'invalid';
+        row.error = { message: "L'equazione non contiene variabili x, y, z", span: main.span };
+      }
+    } else if (prev) {
       row.error = {
         message: `«${row.defines}» è già definito in un'altra riga`,
         span: row.parsed?.clauses[0]?.span ?? [0, row.source.length],

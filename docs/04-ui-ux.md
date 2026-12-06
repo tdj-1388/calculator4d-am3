@@ -86,3 +86,7 @@
   `T` è ammesso in qualunque oggetto (`y=sin(x+T)` resta un grafico). `x=1` è un grafico, non un parametro.
 - **Notazione scientifica non supportata**: `2e3` = 2·e·3.
 - **Numeri reali**: `x^(1/3)` e `x^(2/3)` usano la radice reale anche per `x<0`; fuori dominio si ottiene NaN, mai un'eccezione.
+- **Casi tipici da studente**: `1/2x` = (1/2)·x = x/2 (divisione e prodotto implicito associano a sinistra); `sin^-1 x` = 1/sin(x), **non** arcsin (usare `asin x` / `arcsin x`).
+- **Curve e campi con nome**: `gamma(t)=(cos t, sin t, t)` è una curva, `F(x,y,z)=(y,-x,0)` un campo; `γ(t)=…` è equivalente (le lettere greche sono accettate anche nei nomi di funzione).
+- **Insiemi di livello**: se `f` è già definita, una riga successiva `f(x,y)=1` è un'equazione implicita (curva di livello), non una ridefinizione. Vale la prima definizione; un nome scalare (`a=1`, poi `a=2`) resta invece un errore di duplicato.
+- Disequazioni ed equazioni devono contenere almeno una tra `x, y, z`: `0<=t<=4pi` da sola è un errore (è il dominio di un oggetto, va dopo la virgola).

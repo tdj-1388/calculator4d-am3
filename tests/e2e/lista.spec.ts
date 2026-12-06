@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('scrivere una riga ne mostra il tipo, gli errori e gli slider', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
   await page.goto('/');
   const first = page.getByLabel('Espressione').first();
 
@@ -19,4 +22,5 @@ test('scrivere una riga ne mostra il tipo, gli errori e gli slider', async ({ pa
   await first.fill('2+');
   await expect(page.getByTestId('error').first()).toBeVisible();
   await expect(page.getByTestId('kind').first()).toHaveText('errore');
+  expect(problems).toEqual([]); // DoD: nessun errore in console
 });

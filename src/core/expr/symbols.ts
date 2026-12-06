@@ -95,7 +95,9 @@ const DEF_RE = /^\s*([A-Za-z]+)\s*\(\s*([A-Za-z]+(?:\s*,\s*[A-Za-z]+)*)\s*\)\s*=
  */
 export function collectUserFunctions(sources: readonly string[]): Set<string> {
   const out = new Set<string>();
-  for (const s of sources) {
+  for (const raw of sources) {
+    // γ(t)=… defines the function `gamma`: map Greek letters to their names first
+    const s = raw.replace(/[πθρφαβγδελωσ]/g, (c) => GREEK_UNICODE[c] ?? c);
     const m = DEF_RE.exec(s);
     const name = m?.[1];
     if (name && !RESERVED_VARS.has(name) && !CONSTANTS.has(name) && !BUILTIN_FUNCTIONS.has(name)) {

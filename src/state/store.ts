@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { analyzeRows, evaluateParams, type Analysis, type ParamEvaluation } from '@core/objects';
 
 export interface RowState {
   id: string;
@@ -53,12 +52,3 @@ export const useStore = create<State>((set) => ({
       },
     })),
 }));
-
-/** Pure derivation (memoize in components with useMemo on rows/sliders). */
-export function derive(
-  rows: readonly RowState[],
-  sliderValues: Record<string, number>,
-): { analysis: Analysis; params: ParamEvaluation } {
-  const analysis = analyzeRows(rows);
-  return { analysis, params: evaluateParams(analysis, sliderValues) };
-}
