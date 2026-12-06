@@ -1,10 +1,18 @@
 import { create } from 'zustand';
-import { analyzeRows, evaluateParams, type Analysis, type ParamEvaluation } from '@core/objects';
+import {
+  analyzeRows,
+  evaluateParams,
+  type Analysis,
+  type CoordSystem,
+  type ParamEvaluation,
+} from '@core/objects';
 
 export interface RowState {
   id: string;
   source: string;
   visible: boolean;
+  /** Coordinate system chosen on the keypad when typing ρ, θ, φ (disambiguates `rho = 2`). */
+  coords?: CoordSystem;
 }
 
 export type InputMode = 'math' | 'text';
@@ -26,6 +34,10 @@ interface State {
   /** Geometry errors per row id, reported by the 2D view. */
   sceneErrors: Record<string, string>;
   setSceneErrors: (e: Record<string, string>) => void;
+  /** Active keypad tab. */
+  coordTab: CoordSystem;
+  setCoordTab: (c: CoordSystem) => void;
+  setRowCoords: (id: string, c: CoordSystem) => void;
   inputMode: InputMode;
   setInputMode: (m: InputMode) => void;
   toggleVisible: (id: string) => void;
@@ -45,6 +57,10 @@ const newId = () => `r${++counter}`;
 
 export const useStore = create<State>((set) => ({
   rows: [{ id: newId(), source: '', visible: true }],
+  coordTab: 'cartesian',
+  setCoordTab: (coordTab) => set({ coordTab }),
+  setRowCoords: (id, coords) =>
+    set((s) => ({ rows: s.rows.map((r) => (r.id === id ? { ...r, coords } : r)) })),
   inputMode: 'math',
   mode: '2d',
   setMode: (mode) => set({ mode }),

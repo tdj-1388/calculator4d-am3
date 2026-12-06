@@ -50,6 +50,11 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 - [x] Piani di taglio, trasparenza. — piano z ≤ c e opacità **globali**; per-oggetto e piani x/y restano da fare.
 **Accettazione** (verificata: `tests/unit/geometry/{mesh3d,solid}`, `tests/unit/render/scene3`, e2e `tests/e2e/view3d.spec.ts`; sfera area 4π, toro 4π²Rr e χ=0, elica 4π√2, T2: volume √2π/16, area C √2/3, 4 componenti): T2 (solido $E$) con le 4 componenti di $\partial E$ distinte; sfera, toro, elica, Möbius; campo $(y,-x,0)$.
 
+## F3b — Tastiera su schermo e coordinate (richiesta dell'utente, dopo F3)
+- [x] Tastiera cliccabile (cifre, operatori, funzioni, parametri) che scrive nel campo attivo, in modalità matematica e testo.
+- [x] Schede cartesiane / polari / cilindriche / sferiche; ρ, θ, φ marcano la riga col sistema scelto (badge) e la riscrivono in forma parametrica/cartesiana (`core/objects/coords.ts`).
+**Accettazione** (verificata: `tests/unit/expr/coords.test.ts` con valori a mano — sfera ρ=2 area 16π, cilindro ρ=1,0≤z≤2 area 4π, cono φ=π/4 area 2√2π, palla ρ≤1 volume 4π/3, ρ=1+cosφ area 32π/5 — ed e2e `tests/e2e/keypad.spec.ts`).
+
 ## F4 — CAS worker (`cas/`)
 - [ ] Worker Pyodide + SymPy, caricamento lazy, indicatore di stato, timeout/annullamento.
 - [ ] Conversione AST ↔ SymPy con test di round-trip.

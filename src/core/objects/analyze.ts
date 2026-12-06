@@ -1,3 +1,4 @@
+import { applyCoordinates, type CoordSystem } from './coords';
 import {
   BUILTIN_FUNCTIONS,
   CONSTANTS,
@@ -18,6 +19,8 @@ import type { RowKind } from './kinds';
 export interface RowInput {
   id: string;
   source: string;
+  /** Coordinate system chosen on the keypad (disambiguates `rho = 2`: circle, cylinder or sphere). */
+  coords?: CoordSystem;
 }
 
 /** Interval constraint on a variable from clauses like `0<=t<=4pi`, `x>=0`. */
@@ -31,6 +34,8 @@ export interface Range {
 
 export interface AnalyzedRow {
   id: string;
+  /** Coordinate system the row is written in (`cartesian` unless it uses ρ, θ, φ as coordinates). */
+  coords: CoordSystem;
   source: string;
   parsed: Row | null;
   kind: RowKind;
@@ -177,8 +182,8 @@ function classifyEquation(L: Node, R: Node, allVars: Set<string>): Cls {
     return { kind: 'ode-system', bound: derivBases(L) };
   }
   // r = … (polar)
-  if (isSym(L, 'r') && !symbolsOf(R).symbols.has('r')) {
-    return { kind: 'polar', bound: new Set(['r']) };
+  if ((isSym(L, 'r') || isSym(L, 'rho')) && !symbolsOf(R).symbols.has(L.name)) {
+    return { kind: 'polar', bound: new Set(L.name === 'r' ? ['r'] : []) };
   }
   // y=f(x), x=g(y), z=f(x,y)
   if (isSym(L) && SPACE.has(L.name)) {
@@ -325,6 +330,7 @@ export function analyzeRows(inputs: readonly RowInput[]): Analysis {
       id: inp.id,
       source: inp.source,
       parsed: null,
+      coords: 'cartesian',
       kind: 'empty',
       vars: [],
       freeParams: [],
@@ -337,18 +343,35 @@ export function analyzeRows(inputs: readonly RowInput[]): Analysis {
       rows.push({ ...base, kind: 'invalid', error: e });
       continue;
     }
-    base.parsed = r.value;
     if (r.value.clauses.length === 0) {
+      base.parsed = r.value;
       rows.push(base);
       continue;
     }
-    const cls = classify(r.value.clauses);
-    const vars = sortVars(varsIn(...r.value.clauses));
-    const row: AnalyzedRow = { ...base, kind: cls.kind, vars };
+    // rows written in ρ, θ, φ are rewritten to Cartesian/parametric form before classification
+    const co = applyCoordinates(r.value.clauses, inp.coords);
+    base.parsed = { ...r.value, clauses: co.clauses };
+    if (co.error) {
+      rows.push({
+        ...base,
+        coords: co.system,
+        kind: 'invalid',
+        error: { message: co.error, span: r.value.clauses[0]!.span },
+      });
+      continue;
+    }
+    const cls = classify(co.clauses);
+    const vars = sortVars(varsIn(...co.clauses));
+    const row: AnalyzedRow = {
+      ...base,
+      coords: cls.kind === 'polar' ? 'polar' : co.system,
+      kind: cls.kind,
+      vars,
+    };
     if (cls.error) row.error = { message: cls.error, span: r.value.clauses[0]!.span };
     if (cls.defines) row.defines = cls.defines;
     if (cls.fnDef) row.fnDef = cls.fnDef;
-    row.ranges = extractRanges(r.value.clauses.slice(1));
+    row.ranges = extractRanges(co.clauses.slice(1));
     bounds.set(inp.id, cls.bound);
     rows.push(row);
   }

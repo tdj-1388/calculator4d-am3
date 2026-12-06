@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
 import { fromLatex, parseRow, rowToLatex } from '@core/expr';
+import { activateField, deactivateField } from './fieldRegistry';
 
 interface Props {
+  rowId: string;
   source: string;
   /** Names of user-defined functions (so `f(x)` renders as a call). */
   functions: ReadonlySet<string>;
@@ -18,7 +20,7 @@ const squash = (s: string) => s.replace(/\s+/g, '');
  * `source`: field edits are converted with `fromLatex`; external changes (e.g. dragging a point) are
  * rendered with `rowToLatex`.
  */
-export function MathInput({ source, functions, ariaLabel, placeholder, onChange }: Props) {
+export function MathInput({ rowId, source, functions, ariaLabel, placeholder, onChange }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const field = useRef<MathfieldElement | null>(null);
   const onChangeRef = useRef(onChange);
@@ -38,12 +40,28 @@ export function MathInput({ source, functions, ariaLabel, placeholder, onChange 
       mf.setAttribute('aria-label', ariaLabel);
       if (placeholder) mf.placeholder = placeholder;
       mf.addEventListener('input', () => onChangeRef.current(fromLatex(mf.value)));
+      mf.addEventListener('focus', () =>
+        activateField(rowId, {
+          insert: (k) => {
+            mf.insert(k.latex ?? k.text, { focus: true, feedback: false });
+          },
+          backspace: () => {
+            mf.executeCommand('deleteBackward');
+            mf.focus();
+          },
+          move: (dir) => {
+            mf.executeCommand(dir < 0 ? 'moveToPreviousChar' : 'moveToNextChar');
+            mf.focus();
+          },
+        }),
+      );
       host.current.appendChild(mf);
       field.current = mf;
       setReady(true);
     });
     return () => {
       cancelled = true;
+      deactivateField(rowId);
       field.current?.remove();
       field.current = null;
     };

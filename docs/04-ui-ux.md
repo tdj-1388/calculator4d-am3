@@ -95,3 +95,11 @@
 - **Curva a 8**: nel corso (lez. 08/10) è γ(t)=(r sin t, r sin t cos t), cartesiana `x²(r²−x²)=r²y²` (Gerono per r=1), punto singolare nell'origine; la scena di esempio usa questa forma.
 - **Vista 2D**: trascinamento = pan, rotellina = zoom sul cursore (con 1:1 sbloccato: Maiusc = solo x, Alt = solo y), doppio clic = ripristina, frecce e `+`/`-`/`0` da tastiera; i punti liberi sono trascinabili e riscrivono la riga.
 
+## Tastiera su schermo e sistemi di coordinate (decisi dopo F3)
+- **Tastiera**: pannello sotto la lista (comprimibile) con cifre, operatori, relazioni, funzioni, parametri (`t u v T`, slider `a b c k`) e frecce/cancella. Scrive nel campo attivo, sia in modalità *Matematico* (MathLive: `insert`) sia in *Testo* (caret rispettato). Se nessun campo è attivo, aggiunge alla riga selezionata.
+- **Schede**: Cartesiane `(x,y,z)`, Polari `(ρ cosθ, ρ sinθ)`, Cilindriche `(ρ cosθ, ρ sinθ, z)`, Sferiche `(ρ cosθ sinφ, ρ sinθ sinφ, ρ cosφ)` con φ ∈ [0,π] dall'asse z (convenzione del corso, `docs/01`).
+- **Riconoscimento**: premere ρ, θ o φ *marca la riga* con la scheda attiva (badge «coordinate sferiche» ecc.). Serve perché ρ da solo è ambiguo: `rho=2` è una circonferenza (polari), un cilindro (cilindriche) o una sfera (sferiche).
+  Senza marcatura il sistema è dedotto: φ ⇒ sferiche; `z` accanto a ρ/θ ⇒ cilindriche; solo ρ e θ ⇒ polari.
+- **Riscrittura** (prima della classificazione, `core/objects/coords.ts`): `V = f(altre)` con V ∈ {ρ, θ, φ, z} diventa una superficie parametrica (le altre due coordinate sono i parametri; in cilindriche l'altezza è il parametro interno `u`, e gli intervalli su `z` vengono rinominati). Esempi: `rho=2` (sferiche) → sfera; `rho=1, 0<=z<=2` (cilindriche) → cilindro; `phi=pi/4, 0<=rho<=2` → cono; `z=rho` → cono; `rho=1+cos(phi)` → superficie di rotazione. Le altre relazioni con ρ o φ (`rho<=1`, `rho^2+z^2=4`) sostituiscono ρ e φ con le espressioni cartesiane (regioni/solidi/implicite).
+- **Limiti noti**: θ nelle disequazioni non è supportato (taglio di atan2): messaggio esplicito, si usa x,y,z oppure la forma `rho=f(theta,…)`. `theta=c` richiede la scheda cilindriche o sferiche. Default dei parametri: ρ ∈ [0,5] nelle superfici 3D.
+

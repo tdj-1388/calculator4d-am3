@@ -1,0 +1,115 @@
+.keypad {
+  position: sticky;
+  bottom: -12px;
+  margin: 12px -12px -12px;
+  padding: 6px 12px 10px;
+  background: #e9ebef;
+  border-top: 1px solid #c7ccd4;
+  user-select: none;
+}
+.keypad__toggle {
+  border: 0;
+  background: transparent;
+  font:
+    600 12px system-ui,
+    sans-serif;
+  color: #374151;
+  cursor: pointer;
+  padding: 2px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.keypad__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.keypad__tabs {
+  display: flex;
+  gap: 2px;
+}
+.keypad__tab {
+  flex: 1;
+  border: 1px solid #c7ccd4;
+  background: #fff;
+  padding: 4px 2px;
+  font:
+    12px system-ui,
+    sans-serif;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.keypad__tab[aria-selected='true'] {
+  background: #1f2937;
+  color: #fff;
+  border-color: #1f2937;
+}
+.keypad__hint {
+  font:
+    11px ui-monospace,
+    monospace;
+  color: #6b7280;
+}
+.keypad__grid {
+  display: grid;
+  grid-template-columns: 3fr 4fr;
+  gap: 6px;
+}
+.keypad__digits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+}
+.keypad__ops {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.keypad__fns {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+.keypad__vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.keypad__vars .key {
+  min-width: 36px;
+}
+.keypad__edit {
+  display: flex;
+  gap: 3px;
+}
+.keypad__edit .key {
+  flex: 1;
+}
+.key {
+  border: 1px solid #c7ccd4;
+  background: #fff;
+  border-radius: 5px;
+  padding: 6px 0;
+  font:
+    14px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.key:hover {
+  background: #f3f6ff;
+}
+.key:active {
+  background: #dde6ff;
+}
+.key--fn {
+  font-size: 12px;
+}
+.key--var {
+  font-style: italic;
+  background: #fdf7e8;
+}
+.key--accent {
+  background: #1f2937;
+  color: #fff;
+}

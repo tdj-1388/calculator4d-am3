@@ -2,7 +2,10 @@ import { Suspense, useMemo } from 'react';
 import { collectUserFunctions } from '@core/expr';
 import type { AnalyzedRow } from '@core/objects';
 import { DEFAULT_SLIDER, getAnalysis, getParams, useStore } from '@state/store';
+import { Keypad } from './Keypad';
 import { MathInput } from './MathInput';
+import { TextInput } from './TextInput';
+import type { CoordSystem } from '@core/objects';
 import { colorOf } from './palette';
 import './ExpressionList.css';
 
@@ -47,6 +50,13 @@ function otherViewHint(kind: string, mode: '2d' | '3d'): string | null {
   return null;
 }
 
+const COORD_LABEL: Record<CoordSystem, string> = {
+  cartesian: '',
+  polar: 'coordinate polari',
+  cylindrical: 'coordinate cilindriche',
+  spherical: 'coordinate sferiche',
+};
+
 interface RowProps {
   row: AnalyzedRow;
   index: number;
@@ -81,17 +91,10 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
               ariaLabel="Espressione"
               placeholder={'f\\left(x,y\\right)=x^{2}-y^{2}'}
               onChange={(ascii) => setSource(row.id, ascii)}
+              rowId={row.id}
             />
           ) : (
-            <input
-              className="row__input"
-              aria-label="Espressione"
-              spellCheck={false}
-              autoComplete="off"
-              value={row.source}
-              placeholder="es. f(x,y)=x^2-y^2"
-              onChange={(e) => setSource(row.id, e.target.value)}
-            />
+            <TextInput rowId={row.id} value={row.source} onChange={(v) => setSource(row.id, v)} />
           )}
         </div>
         <button
@@ -111,6 +114,11 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
           <span className="row__kind" data-testid="kind">
             {KIND_LABEL[row.kind] ?? row.kind}
           </span>
+          {row.coords !== 'cartesian' && row.kind !== 'invalid' && (
+            <span className="row__coords" data-testid="coords" data-coords={row.coords}>
+              {COORD_LABEL[row.coords]}
+            </span>
+          )}
           {hint && (
             <span className="row__hint" data-testid="view-hint">
               {hint}
@@ -203,6 +211,7 @@ export function ExpressionList() {
           })}
         </section>
       )}
+      <Keypad />
     </aside>
   );
 }
