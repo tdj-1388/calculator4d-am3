@@ -3,6 +3,8 @@ import type { Node } from './ast';
 export interface FnDef {
   params: readonly string[];
   body: Node;
+  /** Defined as `g=expr` (no call syntax): a bare symbol `g` expands to `body`. */
+  asSymbol?: boolean;
 }
 
 /** Replaces symbols by nodes (no capture issues: function bodies only use their own params). */
@@ -33,6 +35,10 @@ export function inlineCalls(n: Node, defs: ReadonlyMap<string, FnDef>, depth = 0
   if (depth > 32) throw new InlineError('Definizione di funzione ricorsiva o troppo annidata');
   const go = (m: Node): Node => inlineCalls(m, defs, depth);
   switch (n.type) {
+    case 'Sym': {
+      const def = defs.get(n.name);
+      return def?.asSymbol ? inlineCalls(def.body, defs, depth + 1) : n;
+    }
     case 'Call': {
       const args = n.args.map(go);
       const def = defs.get(n.fn);

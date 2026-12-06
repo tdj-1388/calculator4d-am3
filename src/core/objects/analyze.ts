@@ -3,6 +3,8 @@ import {
   CONSTANTS,
   RESERVED_VARS,
   collectUserFunctions,
+  inlineCalls,
+  InlineError,
   parseRow,
   symbolsOf,
   type FnDef,
@@ -201,7 +203,7 @@ function classifyEquation(L: Node, R: Node, allVars: Set<string>): Cls {
     return {
       kind: 'function',
       defines: L.name,
-      fnDef: { params: sortVars(rv), body: R },
+      fnDef: { params: sortVars(rv), body: R, asSymbol: true },
       bound,
     };
   }
@@ -275,6 +277,41 @@ function symbolsUsed(clauses: Node[], bound: Set<string>) {
   }
   const uses = [...names].filter((s) => !bound.has(s) && !RESERVED_VARS.has(s));
   return { uses, fns: [...fns].filter((f) => !bound.has(f)) };
+}
+
+const EXPANDABLE = new Set<RowKind>([
+  'graph2d',
+  'graph3d',
+  'implicit2d',
+  'implicit3d',
+  'region2d',
+  'solid',
+]);
+
+/**
+ * A row that uses a named scalar (`g=2xy+z`, then `z=g+1`) must be classified after expansion:
+ * `z=g+1` looks like a graph but is the implicit surface z=2xy+z+1.
+ */
+function reclassifyExpanded(rows: AnalyzedRow[], byId: Map<string, AnalyzedRow>) {
+  const defs = new Map<string, FnDef>();
+  for (const r of rows)
+    if (r.defines && r.fnDef && r.kind !== 'invalid') defs.set(r.defines, r.fnDef);
+  for (const r of rows) {
+    if (!EXPANDABLE.has(r.kind) || !r.parsed || r.defines) continue;
+    const usesSymbolDef = r.dependsOnRows.some((id) => byId.get(id)?.fnDef?.asSymbol);
+    if (!usesSymbolDef) continue;
+    try {
+      const expanded = r.parsed.clauses.map((c) => inlineCalls(c, defs));
+      const cls = classify(expanded);
+      if (cls.kind === 'invalid') continue;
+      r.kind = cls.kind;
+      r.vars = sortVars(varsIn(...expanded));
+    } catch (e) {
+      if (!(e instanceof InlineError)) throw e;
+      r.kind = 'invalid';
+      r.error = { message: e.message, span: r.parsed.clauses[0]!.span };
+    }
+  }
 }
 
 /** Analyzes the whole list: parse, infer kinds, resolve dependencies, detect errors and cycles. */
@@ -395,6 +432,8 @@ export function analyzeRows(inputs: readonly RowInput[]): Analysis {
     order.push(r.id);
   };
   for (const r of rows) if (r.kind !== 'invalid' && r.kind !== 'empty') visit(r, []);
+
+  reclassifyExpanded(rows, byId);
 
   const valid = new Set(
     rows.filter((r) => r.kind !== 'invalid' && r.kind !== 'empty').map((r) => r.id),

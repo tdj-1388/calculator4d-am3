@@ -272,3 +272,37 @@ describe('funzioni con corpo a tupla, nomi greci, insiemi di livello', () => {
     expect(r.error?.message).toMatch(re);
   });
 });
+
+describe('classificazione dopo l’espansione dei simboli nominati', () => {
+  it('h=y^2, poi y=h+x: non è un grafico ma una curva implicita', () => {
+    const a = analyzeRows([
+      { id: 'h', source: 'h=y^2' },
+      { id: 'c', source: 'y=h+x' },
+    ]);
+    expect(a.rows[0]!.kind).toBe('function');
+    expect(a.rows[1]!.kind).toBe('implicit2d');
+    expect(a.rows[1]!.vars).toEqual(['x', 'y']);
+  });
+  it('g=2xy+z, poi z=g+1: superficie implicita', () => {
+    const a = analyzeRows([
+      { id: 'g', source: 'g=2xy+z' },
+      { id: 'c', source: 'z=g+1' },
+    ]);
+    expect(a.rows[1]!.kind).toBe('implicit3d');
+  });
+  it('g=x^2, poi y=g resta un grafico', () => {
+    const a = analyzeRows([
+      { id: 'g', source: 'g=x^2' },
+      { id: 'c', source: 'y=g' },
+    ]);
+    expect(a.rows[1]!.kind).toBe('graph2d');
+  });
+  it('catena g=x^2, k=g+1, y=k+1: graph', () => {
+    const a = analyzeRows([
+      { id: 'g', source: 'g=x^2' },
+      { id: 'k', source: 'k=g+1' },
+      { id: 'c', source: 'y=k+1' },
+    ]);
+    expect(a.rows[2]!.kind).toBe('graph2d');
+  });
+});
