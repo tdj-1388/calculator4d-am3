@@ -1,4 +1,5 @@
 import {
+  fitBox,
   marchTets,
   parametricSurface,
   sampleCurve3,
@@ -171,7 +172,9 @@ function buildRow(row: SceneRow, c: Ctx3): RowGeometry3 {
         const { L, R } = relation(row);
         const H = fn3(sub(L, R), c);
         const n = c.quality;
-        const m = marchTets(H, c.box, [n, n, n], { normal: numericGradient(H, c) });
+        // Sign changes only: the zero set must be inside the box. Tight box → full resolution on the object.
+        const box = fitBox(H, c.box) ?? c.box;
+        const m = marchTets(H, box, [n, n, n], { normal: numericGradient(H, c) });
         g.meshes.push({ positions: m.positions, normals: m.normals, indices: m.indices });
         break;
       }
@@ -186,7 +189,9 @@ function buildRow(row: SceneRow, c: Ctx3): RowGeometry3 {
           ({ d, op }) => `${print(inline(d, c))} ${op === '<' || op === '<=' ? '≤' : '≥'} 0`,
         );
         const n = c.quality;
-        const s = solidMesh(gs, c.box, [n, n, n]);
+        const F: Scalar3 = (x, y, z) => Math.max(...gs.map((g) => g(x, y, z)));
+        const box = fitBox(F, c.box) ?? c.box;
+        const s = solidMesh(gs, box, [n, n, n]);
         for (const comp of s.components)
           g.meshes.push({ ...comp.mesh, constraint: comp.constraint });
         break;

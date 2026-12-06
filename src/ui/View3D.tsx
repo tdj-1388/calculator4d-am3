@@ -9,7 +9,7 @@ import { makeSceneRequest3 } from '../render/view3d/request';
 import { colorOf } from './palette';
 import './View3D.css';
 
-const HALF = 4; // world half-size of the sampled cube
+const HALF = 3; // world half-size of the sampled cube
 
 function summary(res: SceneResult3) {
   let meshes = 0,
@@ -272,7 +272,7 @@ export default function View3D() {
   return (
     <div ref={wrap} className="view3d" data-testid="view3d">
       <Canvas
-        camera={{ position: [7, -8, 6], up: [0, 0, 1], fov: 45, near: 0.1, far: 200 }}
+        camera={{ position: [5.5, -6.5, 4.5], up: [0, 0, 1], fov: 45, near: 0.1, far: 200 }}
         gl={{ localClippingEnabled: true, antialias: true }}
         dpr={[1, 2]}
       >

@@ -44,11 +44,11 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 **Accettazione** (verificata: test unit `tests/unit/render`, e2e `tests/e2e/view2d.spec.ts`, pan reale con la scena di 10 oggetti: costo di disegno mediano ≈ 0.3 ms, max ≈ 0.7 ms in Chromium headless; geometria in worker ≈ 15 ms): T1 (curva polare) disegnata correttamente; cerchio, iperbole, curva a 8, lemniscata con punto singolare marcato; 60 fps con 10 oggetti.
 
 ## F3 — Vista 3D (`render/view3d`)
-- [ ] Scena R3F: camera orbitale, assi, griglia, luci, toggle 2D/3D.
-- [ ] Superfici grafico/parametriche, curve 3D, implicite (marching cubes in worker), solidi da disuguaglianze con componenti del bordo colorate.
-- [ ] Campi vettoriali con frecce instanziate.
-- [ ] Piani di taglio, trasparenza.
-**Accettazione**: T2 (solido $E$) con le 4 componenti di $\partial E$ distinte; sfera, toro, elica, Möbius; campo $(y,-x,0)$.
+- [x] Scena R3F: camera orbitale, assi, griglia, luci, toggle 2D/3D.
+- [x] Superfici grafico/parametriche, curve 3D, implicite (marching tetrahedra in worker, riquadro adattato all'oggetto), solidi da disuguaglianze con componenti del bordo colorate.
+- [x] Campi vettoriali con frecce instanziate.
+- [x] Piani di taglio, trasparenza. — piano z ≤ c e opacità **globali**; per-oggetto e piani x/y restano da fare.
+**Accettazione** (verificata: `tests/unit/geometry/{mesh3d,solid}`, `tests/unit/render/scene3`, e2e `tests/e2e/view3d.spec.ts`; sfera area 4π, toro 4π²Rr e χ=0, elica 4π√2, T2: volume √2π/16, area C √2/3, 4 componenti): T2 (solido $E$) con le 4 componenti di $\partial E$ distinte; sfera, toro, elica, Möbius; campo $(y,-x,0)$.
 
 ## F4 — CAS worker (`cas/`)
 - [ ] Worker Pyodide + SymPy, caricamento lazy, indicatore di stato, timeout/annullamento.

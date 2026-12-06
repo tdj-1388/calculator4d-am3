@@ -1,3 +1,4 @@
+import { SCENA_3D } from '../../../src/examples/scena3d';
 import { describe, expect, it } from 'vitest';
 import { analyzeRows, evaluateParams } from '@core/objects';
 import { meshArea, meshTopology, polylineLength } from '@core/geometry';
@@ -11,7 +12,7 @@ function buildResult(sources: string[], R: number, quality: number) {
   return buildScene3(makeSceneRequest3(1, a, () => true, p, 0, R, quality));
 }
 
-function build(sources: string[], R = 4, quality = 56) {
+function build(sources: string[], R = 3, quality = 56) {
   const a = analyzeRows(sources.map((source, i) => ({ id: String(i), source })));
   const p = evaluateParams(a, {});
   const req = makeSceneRequest3(1, a, () => true, p, 0, R, quality);
@@ -79,5 +80,26 @@ describe('buildScene3', () => {
   it('reports errors per row instead of throwing', () => {
     const [g] = build(['y=z^2+x']); // not z = f(x,y)
     expect(g).toBeDefined();
+  });
+});
+
+describe('SCENA_3D (F3 acceptance gallery)', () => {
+  it('every example builds without errors and draws something', () => {
+    const geo = build(SCENA_3D, 3, 48);
+    expect(geo).toHaveLength(SCENA_3D.length);
+    for (const g of geo) {
+      expect(g.error, g.id).toBeUndefined();
+      const drawn = g.meshes.length + g.curves.length + (g.arrows ? 1 : 0) + g.points.length;
+      expect(drawn, SCENA_3D[Number(g.id)]).toBeGreaterThan(0);
+    }
+  });
+
+  it('torus (R=2, r=√0.5) area 4π²·R·r and χ = 0 (closed)', () => {
+    const [g] = build(['(sqrt(x^2+y^2)-2)^2+z^2=0.5'], 3, 96);
+    const m = g!.meshes[0]!;
+    expect(Math.abs(meshArea(m) / (4 * Math.PI ** 2 * 2 * Math.sqrt(0.5)) - 1)).toBeLessThan(0.02);
+    const t = meshTopology(m);
+    expect(t.closed).toBe(true);
+    expect(t.vertices - t.edges + t.faces).toBe(0);
   });
 });

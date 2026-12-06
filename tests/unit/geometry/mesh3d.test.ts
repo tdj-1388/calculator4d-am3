@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fitBox,
   marchTets,
   meshArea,
   meshTopology,
@@ -110,5 +111,26 @@ describe('sampleCurve3', () => {
   it('splits at non-finite values', () => {
     const c = sampleCurve3((t, o) => ((o[0] = t), (o[1] = Math.sqrt(t)), (o[2] = 0)), -1, 1, 100);
     expect(c).toHaveLength(1);
+  });
+});
+
+describe('fitBox', () => {
+  it('tight box around the T2 solid contains it with a small margin', () => {
+    const F = (x: number, y: number, z: number) =>
+      Math.max(x * x + y * y - z, z - 1 + x * x, -x, -y);
+    const b = fitBox(F, box(4))!;
+    // the solid spans x ∈ [0, √2/2], y ∈ [0, 1], z ∈ [0, 1]
+    for (const [a, lo, hi] of [
+      [0, 0, Math.SQRT1_2],
+      [1, 0, 1],
+      [2, 0, 1],
+    ] as const) {
+      expect(b.lo[a]).toBeLessThan(lo);
+      expect(b.hi[a]).toBeGreaterThan(hi);
+      expect(b.hi[a]! - b.lo[a]!).toBeLessThan(hi - lo + 0.9);
+    }
+  });
+  it('returns null when nothing is inside', () => {
+    expect(fitBox(() => 1, box(1))).toBeNull();
   });
 });

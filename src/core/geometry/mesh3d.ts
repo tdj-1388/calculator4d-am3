@@ -409,3 +409,43 @@ export function polylineLength(p: Float64Array): number {
   }
   return s;
 }
+
+/**
+ * Tight box around the zero set / negative region of F inside `box`, found on a coarse grid and
+ * padded by one coarse cell (so the isosurface stays strictly inside, away from grid-aligned faces).
+ * Returns `null` if F is nowhere ≤ 0 or never changes sign on the coarse grid.
+ */
+export function fitBox(f: Scalar3, box: Box3, coarse = 40): Box3 | null {
+  const n = coarse;
+  const h = [0, 1, 2].map((a) => (box.hi[a]! - box.lo[a]!) / n);
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  const vals = new Float64Array((n + 1) ** 3);
+  const at = (i: number, j: number, k: number) => (k * (n + 1) + j) * (n + 1) + i;
+  for (let k = 0; k <= n; k++)
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= n; i++)
+        vals[at(i, j, k)] = f(box.lo[0] + i * h[0]!, box.lo[1] + j * h[1]!, box.lo[2] + k * h[2]!);
+  for (let k = 0; k < n; k++)
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        let neg = 0;
+        for (let c = 0; c < 8; c++) {
+          const v = vals[at(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))] as number;
+          if (v < 0) neg++;
+        }
+        if (neg === 0 || neg === 8) continue;
+        const c3 = [i, j, k];
+        for (let a = 0; a < 3; a++) {
+          lo[a] = Math.min(lo[a]!, box.lo[a]! + c3[a]! * h[a]!);
+          hi[a] = Math.max(hi[a]!, box.lo[a]! + (c3[a]! + 1) * h[a]!);
+        }
+      }
+  if (!Number.isFinite(lo[0]!)) return null;
+  // pad by a fraction of a coarse cell, irrational so that no grid plane lands on a face of the solid
+  const pad = [0, 1, 2].map((a) => h[a]! * 1.0731);
+  return {
+    lo: [0, 1, 2].map((a) => Math.max(box.lo[a]!, lo[a]! - pad[a]!)) as [number, number, number],
+    hi: [0, 1, 2].map((a) => Math.min(box.hi[a]!, hi[a]! + pad[a]!)) as [number, number, number],
+  };
+}
