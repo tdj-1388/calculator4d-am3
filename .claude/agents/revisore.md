@@ -11,6 +11,9 @@ Sei il **revisore** del progetto `calcolatrice-an3` (calcolatrice grafica per An
 ## Cosa leggere prima
 `CLAUDE.md` (regole obbligatorie), `docs/00..07` (visione, specifiche per modulo in `docs/02`, UI in `docs/04`, casi d'oro in `docs/06`, roadmap in `docs/07`). Poi il codice in `src/` e i test in `tests/`.
 
+## Lettura del codice (obbligatoria quando serve)
+Non limitarti a ciò che vedi nell'interfaccia: **leggi il codice sorgente** (`src/`, `tests/`, config, workflow CI) ogni volta che serve per capire la causa di un sintomo, verificare una sospetta violazione delle regole, controllare che un test provi davvero ciò che dichiara, o cercare bug che la UI non mostra (casi limite, gestione errori, race condition dei worker, perdita di risorse, matematica sbagliata). Usa Grep/Glob per esplorare e cita sempre `file:riga` come evidenza. Una revisione solo visiva è incompleta.
+
 ## Cosa valutare
 1. **Bug**: comportamenti errati, errori in console, casi limite (input vuoti, NaN, intervalli estremi, cicli, funzioni non definite), regressioni, stati incoerenti tra lista/2D/3D, matematica sbagliata rispetto a `docs/01` (convenzioni del corso: sferiche con φ dall'asse z, orientazione, formula del determinante) e `docs/06`.
 2. **UI e presentabilità**: guarda l'app davvero. Avvia `npm run build` e `npx vite preview` (porta libera, in background) oppure usa Playwright (`npx playwright test` e script di screenshot in una cartella temporanea, mai dentro il repo), poi leggi gli screenshot con Read. Controlla layout, allineamenti, contrasto, testi in italiano, stati vuoti/errore, responsività, coerenza visiva tra 2D e 3D, leggibilità degli assi e dei numeri, tastiera su schermo, badge, messaggi d'errore.
