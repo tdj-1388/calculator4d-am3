@@ -29,11 +29,11 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 > Prompt Claude Code: *"Leggi CLAUDE.md e docs/03-architettura.md. Esegui la Fase F0 della roadmap: scaffolding completo, CI e deploy. Non scrivere ancora logica matematica."*
 
 ## F1 — Motore espressioni (`core/expr`, `core/objects`)
-- [ ] Tokenizer + parser Pratt (moltiplicazione implicita, funzioni, tuple, relazioni, apici `'`).
-- [ ] AST → funzione JS compilata; grafo dipendenze tra righe; parametri → slider.
-- [ ] Inferenza `ObjKind` (tabella sintassi in `docs/04`).
-- [ ] Derivata simbolica leggera (gradiente/jacobiana numerica veloce).
-- [ ] UI minima: lista espressioni (testo ASCII), slider, errori per riga.
+- [x] Tokenizer + parser Pratt (moltiplicazione implicita, funzioni, tuple, relazioni, apici `'`). — ✅ 127 test sul parser
+- [x] AST → funzione JS compilata; grafo dipendenze tra righe; parametri → slider. — ✅ `core/expr/compile.ts` (+ `core/objects/analyze.ts` per il grafo; parametri → slider automatici)
+- [x] Inferenza `ObjKind` (tabella sintassi in `docs/04`). — ✅ `core/objects/analyze.ts`, test su tutta la tabella di `docs/04`
+- [x] Derivata simbolica leggera (gradiente/jacobiana numerica veloce). — ✅ `core/expr/derive.ts` + oracolo SymPy `tests/golden/derivate.py` (38 punti, in CI)
+- [x] UI minima: lista espressioni (testo ASCII), slider, errori per riga. — ✅ `src/ui/ExpressionList.tsx` (MathLive resta in F2)
 **Accettazione**: ≥ 60 test parser (incl. casi d'errore); round-trip AST→stringa; tutte le righe della tabella sintassi riconosciute.
 
 ## F2 — Vista 2D (`render/view2d`)

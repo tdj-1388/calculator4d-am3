@@ -67,3 +67,22 @@
 ## Onboarding
 - Schermata iniziale con 6 esempi cliccabili (uno per macro-argomento) + "Appello 24/01/2025 completo".
 - Tooltip contestuali al primo uso di ogni strumento.
+
+## Regole del parser (decise in F1)
+- **Lettere**: una sequenza di lettere si spezza in simboli di una lettera (`xy` = x·y, `2xy+z`), tranne le parole note
+  (funzioni, `pi`, `theta`, `rho`, `phi`, `alpha`, …), cercate con match più lungo: `sinx` = sin x, `4pi` = 4·π, `2theta` = 2·θ.
+  Si accettano anche i caratteri Unicode `θ π φ ρ ≤ ≥ · × − ÷`.
+- **Moltiplicazione implicita**: `2x`, `x y`, `2(x+1)`, `(a)(b)`. Le potenze legano più forte: `2x^2 = 2(x^2)`, `-x^2 = -(x^2)`, `x^2^3 = x^(2^3)`.
+- **Funzioni senza parentesi**: l'argomento è la catena di fattori impliciti e si ferma al prossimo nome di funzione, a `+ - * /`,
+  a una relazione o a una virgola: `sin x/2 = sin(x)/2`, `cos u cos v = cos(u)cos(v)`, `sin 2x^2 = sin(2x^2)`.
+  `sin^2 x` = `sin(x)^2`. `log` e `ln` sono entrambi il logaritmo naturale.
+- **`f(x)`: chiamata o prodotto?** È una chiamata solo se `f` è una funzione predefinita o definita in una riga `f(x,…)=…`
+  (prima passata su tutte le righe). Le variabili riservate non sono mai chiamabili: `x(x+y)` è un prodotto.
+  Un nome non definito resta un prodotto e diventa uno slider automatico (come in Desmos).
+- **Virgole**: di primo livello separano le clausole (`x^2+y^2<=z<=1-x^2, x>=0, y>=0` → una congiunzione; `r=…, 0<=theta<=pi` → oggetto + dominio);
+  dentro le parentesi formano una tupla. **Il punto è l'unico separatore decimale** (`1,5` è un errore con suggerimento; il punto si scrive `(1, 5)`).
+- **Simboli riservati**: `x y z` (spazio), `t u v` (parametri), `theta rho phi`, `T` (tempo globale, mai slider), `pi` ed `e` (costanti).
+  `r` è riservato **solo come lato sinistro** (`r=…` è una curva polare); altrove è uno slider (`x^2+y^2=r^2`).
+  `T` è ammesso in qualunque oggetto (`y=sin(x+T)` resta un grafico). `x=1` è un grafico, non un parametro.
+- **Notazione scientifica non supportata**: `2e3` = 2·e·3.
+- **Numeri reali**: `x^(1/3)` e `x^(2/3)` usano la radice reale anche per `x<0`; fuori dominio si ottiene NaN, mai un'eccezione.

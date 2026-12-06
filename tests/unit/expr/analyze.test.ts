@@ -199,3 +199,29 @@ describe('intervalli dei parametri', () => {
     expect(r.ranges.find((x) => x.variable === 'u')?.lo).toBeTruthy();
   });
 });
+
+describe('valutazione dei parametri', () => {
+  it('param in ordine di dipendenza, con slider automatici', async () => {
+    const { evaluateParams } = await import('@core/objects');
+    const a = analyzeRows([
+      { id: '1', source: 'b=2a+k' },
+      { id: '2', source: 'a=1.5' },
+      { id: '3', source: 'y=b*x' },
+    ]);
+    const ev = evaluateParams(a, { k: 4 });
+    expect(ev.values.get('a')).toBe(1.5);
+    expect(ev.values.get('b')).toBe(7); // 2*1.5 + 4
+    expect(ev.values.get('k')).toBe(4);
+    expect(ev.errors.size).toBe(0);
+  });
+  it('slider senza valore: default 1', async () => {
+    const { evaluateParams } = await import('@core/objects');
+    const a = analyzeRows([{ id: '1', source: 'c=3k' }]);
+    expect(evaluateParams(a, {}).values.get('c')).toBe(3);
+  });
+  it('usa le costanti pi ed e', async () => {
+    const { evaluateParams } = await import('@core/objects');
+    const a = analyzeRows([{ id: '1', source: 'w=2pi+e' }]);
+    expect(evaluateParams(a, {}).values.get('w')).toBeCloseTo(2 * Math.PI + Math.E, 12);
+  });
+});
