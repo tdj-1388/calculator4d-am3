@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SCENA_10_OGGETTI } from '../../src/examples/scena2d';
 
 function watchProblems(page: Page): string[] {
   const problems: string[] = [];
@@ -27,65 +28,72 @@ test('vista 2D: cerchio = 1 polilinea, lemniscata = 1 punto singolare', async ({
   expect(problems).toEqual([]);
 });
 
-test('vista 2D: 10 oggetti, pan scriptato, frame time mediano contenuto', async ({ page }) => {
+test('vista 2D: 10 oggetti, pan reale, costo di disegno contenuto', async ({ page }) => {
   const problems = watchProblems(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Testo' }).click();
-  const rows = [
-    'x^2+y^2=1',
-    'x*y=1',
-    '(x^2+y^2)^2=4(x^2-y^2)',
-    'x^2(1-x^2)=y^2',
-    'x^2+y^2<=2, y>=x',
-    'y=sin(x)',
-    'y=cos(2x)',
-    'r=3-2sin(2theta), 0<=theta<=2pi',
-    '(cos(t), sin(2t)), 0<=t<=2pi',
-    'f(x,y)=x^2-y^2',
-  ];
-  for (let i = 0; i < rows.length; i++) {
+  for (let i = 0; i < SCENA_10_OGGETTI.length; i++) {
     if (i > 0) await page.getByRole('button', { name: '+ nuova riga' }).click();
     await page
       .getByLabel('Espressione')
       .nth(i)
-      .fill(rows[i] as string);
+      .fill(SCENA_10_OGGETTI[i] as string);
   }
   await expect.poll(async () => (await scene(page))?.objects).toBeGreaterThanOrEqual(9);
 
   const view = page.getByTestId('view2d');
   const box = (await view.boundingBox())!;
-  await page.evaluate(() => {
-    const w = window as unknown as { __frames: Promise<{ median: number; p95: number }> };
-    w.__frames = new Promise((resolve) => {
-      const dts: number[] = [];
-      let last = performance.now();
-      const tick = (now: number) => {
-        dts.push(now - last);
-        last = now;
-        if (dts.length < 120) requestAnimationFrame(tick);
-        else {
-          dts.sort((a, b) => a - b);
-          resolve({ median: dts[60]!, p95: dts[Math.floor(dts.length * 0.95)]! });
-        }
-      };
-      requestAnimationFrame(tick);
-    });
-  });
+  const readView = async () =>
+    JSON.parse((await view.getAttribute('data-view')) ?? '{"cx":0}') as { cx: number };
+  const x0 = (await readView()).cx;
+  await page.evaluate(
+    () => ((window as unknown as { __view2dDraws: number[] }).__view2dDraws = []),
+  );
+
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   for (let i = 0; i < 120; i++) {
-    await page.mouse.move(cx + i * 3, cy + Math.sin(i / 8) * 40);
+    await page.mouse.move(cx + i * 2, cy + Math.sin(i / 8) * 40);
     await page.waitForTimeout(8);
   }
   await page.mouse.up();
-  const stats = await page.evaluate(
-    () => (window as unknown as { __frames: Promise<{ median: number; p95: number }> }).__frames,
+
+  const draws = await page.evaluate(
+    () => (window as unknown as { __view2dDraws: number[] }).__view2dDraws,
   );
+  expect((await readView()).cx).not.toBe(x0); // the view really moved
+  expect(draws.length).toBeGreaterThan(30); // and was redrawn many times
+  const sorted = [...draws].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)]!;
   console.log(
-    `pan frame time: median ${stats.median.toFixed(1)} ms, p95 ${stats.p95.toFixed(1)} ms`,
+    `draw cost over ${draws.length} frames: median ${median.toFixed(2)} ms, max ${sorted.at(-1)!.toFixed(2)} ms`,
   );
-  expect(stats.median).toBeLessThan(25);
+  expect(median).toBeLessThan(8);
+  expect(problems).toEqual([]);
+});
+
+test('vista 2D: un punto libero si trascina e riscrive la riga', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  const first = page.getByLabel('Espressione').first();
+  await first.fill('P=(0,0)');
+  await expect.poll(async () => (await scene(page))?.points).toBe(1);
+
+  const box = (await page.getByTestId('view2d').boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2; // default viewport is centred on the origin
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 25, cy, { steps: 5 });
+  await page.mouse.move(cx + 50, cy, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(first).not.toHaveValue('P=(0,0)');
+  const v = await first.inputValue();
+  expect(v).toMatch(/^P=\(/);
+  expect(Number(/\(([-\d.]+),/.exec(v)?.[1])).toBeGreaterThan(0.5); // ≈ 1 world unit to the right
   expect(problems).toEqual([]);
 });

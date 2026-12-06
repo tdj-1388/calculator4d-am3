@@ -148,11 +148,15 @@ export function View2D() {
       const ctx = cv.getContext('2d');
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const t0 = performance.now();
       drawView(ctx, vp, sceneRef.current, {
         colors: colorsRef.current,
         regionImages: imagesRef.current,
         dragPoint: dragPoint.current,
       });
+      // Draw statistics for the browser performance test (cheap: one array push).
+      const w = window as unknown as { __view2dDraws?: number[] };
+      (w.__view2dDraws ??= []).push(performance.now() - t0);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -162,6 +166,8 @@ export function View2D() {
   const setView = (vp: Viewport) => {
     vpRef.current = vp;
     dirty.current = true;
+    if (wrap.current)
+      wrap.current.dataset.view = JSON.stringify({ cx: vp.cx, cy: vp.cy, sx: vp.sx, sy: vp.sy });
     const s = sceneRef.current;
     if (!s || !sceneIsFresh(boundsOf(vp), s, vp)) recompute.current();
   };
