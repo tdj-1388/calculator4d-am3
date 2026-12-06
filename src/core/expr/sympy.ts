@@ -43,9 +43,9 @@ export class SympyError extends Error {}
 
 function num(v: number): string {
   if (!Number.isFinite(v)) throw new SympyError('Numero non finito');
-  if (Number.isInteger(v)) return v < 0 ? `(${v})` : `Integer(${v})`;
+  if (Number.isInteger(v)) return `Integer(${v})`; // never a bare Python int: (-1)/(-2) would be a float
   const r = rationalize(v);
-  if (r) return r[0] < 0 ? `(Rational(${r[0]}, ${r[1]}))` : `Rational(${r[0]}, ${r[1]})`;
+  if (r) return `Rational(${r[0]}, ${r[1]})`;
   return `Float(${v})`;
 }
 

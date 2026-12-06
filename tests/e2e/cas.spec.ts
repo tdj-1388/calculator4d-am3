@@ -36,7 +36,9 @@ test('CAS: derivata esatta dal worker, la vista resta reattiva durante il carica
   await expect(result).toContainText('cos(x)');
   await expect(result).toContainText('esatto');
   await expect(page.getByTestId('cas-status')).toHaveAttribute('data-status', 'ready');
-  console.log(`CAS: first result after ${((Date.now() - t0) / 1000).toFixed(1)} s (Pyodide + SymPy from CDN, cold browser cache)`);
+  console.log(
+    `CAS: first result after ${((Date.now() - t0) / 1000).toFixed(1)} s (Pyodide + SymPy from CDN, cold browser cache)`,
+  );
 
   // second call: integral ∫0^∞ e^(-x²) dx = √π, exact
   await page.getByLabel('Operazione').selectOption('integrate');

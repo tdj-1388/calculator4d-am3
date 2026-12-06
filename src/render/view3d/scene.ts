@@ -15,7 +15,6 @@ import {
   compile,
   constValue,
   fn1,
-  inline,
   rangeFor,
   RowError,
   sub,
@@ -186,9 +185,9 @@ function buildRow(row: SceneRow, c: Ctx3): RowGeometry3 {
           const f = fn3(d, c);
           return op === '<' || op === '<=' ? f : (x, y, z) => -f(x, y, z);
         });
-        g.constraints = list.map(
-          ({ d, op }) => `${print(inline(d, c))} ${op === '<' || op === '<=' ? '≤' : '≥'} 0`,
-        );
+        const SYMBOL = { '<': '<', '<=': '≤', '>': '>', '>=': '≥' } as const;
+        // the inequalities as the user wrote them (`x ≥ 0`, `z ≤ 1-x^2`), not lhs−rhs ⋈ 0
+        g.constraints = list.map(({ l, r, op }) => `${print(l)} ${SYMBOL[op]} ${print(r)}`);
         const n = c.quality;
         const F: Scalar3 = (x, y, z) => Math.max(...gs.map((g) => g(x, y, z)));
         const box = fitBox(F, c.box) ?? c.box;

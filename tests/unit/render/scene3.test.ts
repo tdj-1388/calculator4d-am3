@@ -31,7 +31,7 @@ describe('buildScene3', () => {
     const [g] = build(['x^2+y^2<=z<=1-x^2, x>=0, y>=0'], 1.3, 72);
     expect(g!.error).toBeUndefined();
     expect(g!.meshes.map((m) => m.constraint)).toEqual([0, 1, 2, 3]);
-    expect(g!.constraints).toHaveLength(4);
+    expect(g!.constraints).toEqual(['x^2+y^2 ≤ z', 'z ≤ 1-x^2', 'x ≥ 0', 'y ≥ 0']);
   });
 
   it('sphere x²+y²+z²=4: area 16π (implicit)', () => {

@@ -12,6 +12,7 @@ describe('toSympy', () => {
     ['cbrt(x)', '(Abs(x) ** Rational(1, 3) * sign(x))'],
     ['x^(2/3)', '(Abs(x) ** Rational(2, 3) * sign(x) ** 2)'],
     ['x^(1/2)', '(x ** (Integer(1) / Integer(2)))'],
+    ['(-1)/(-2)', '((-Integer(1)) / (-Integer(2)))'],
     ['x^2+2x', '((x ** Integer(2)) + (Integer(2) * x))'],
     ['sin(x)/2', '(sin(x) / Integer(2))'],
     ['e^(-x^2)', '(E ** (-(x ** Integer(2))))'],

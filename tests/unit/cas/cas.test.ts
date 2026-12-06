@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate, fromSympyStr, parseRow, type Node } from '@core/expr';
+import { ESEMPI_CAS } from '../../../src/examples/cas';
 import { cas, sy, syms } from './helpers';
 
 // Pyodide + SymPy load once (a few seconds; wheels are cached in node_modules).
@@ -37,6 +38,17 @@ describe('AST → SymPy → AST round trip (numeric agreement)', () => {
       const a = evaluate(orig.value.clauses[0] as Node, env);
       const b = evaluate(back.value, env);
       expect(b).toBeCloseTo(a, 9);
+    },
+    T,
+  );
+});
+
+describe('exactness of literals', () => {
+  it(
+    '(-1)/(-2) is the exact rational 1/2, not a float',
+    async () => {
+      const r = await cas('echo', { expr: sy('(-1)/(-2)').text, symbols: [] });
+      expect(r.str).toBe('1/2');
     },
     T,
   );
@@ -204,6 +216,36 @@ describe('T8 — EDO lineari: e^{tA}', () => {
         symbols: ['t'],
       });
       expect(Object.keys(r.eigenvalues).sort()).toEqual(['2 + I', '2 - I']);
+    },
+    T,
+  );
+});
+
+describe('libreria esempi del CAS: il risultato coincide con il valore atteso', () => {
+  it.each(ESEMPI_CAS.map((e) => [e.titolo, e] as const))(
+    '%s',
+    async (_t, e) => {
+      const symbols = syms(e.expr, e.var);
+      const text = sy(e.expr).text;
+      const r =
+        e.op === 'integrate'
+          ? await cas('integrate', {
+              expr: text,
+              bounds: [
+                e.lo !== undefined
+                  ? [
+                      e.var,
+                      e.lo === '-oo' ? '-oo' : sy(e.lo).text,
+                      e.hi === 'oo' ? 'oo' : sy(e.hi!).text,
+                    ]
+                  : [e.var],
+              ],
+              symbols,
+            })
+          : e.op === 'diff'
+            ? await cas('diff', { expr: text, var: e.var, symbols })
+            : await cas('series', { expr: text, var: e.var, order: 6, symbols });
+      expect((await same(r.str.replace(/\*\*/g, '^'), e.atteso)).equal).toBe(true);
     },
     T,
   );
