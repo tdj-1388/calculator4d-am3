@@ -81,7 +81,8 @@ function graphSurface(
       const z = f(x, y);
       o[0] = x;
       o[1] = y;
-      o[2] = z >= lo[2] && z <= hi[2] ? z : NaN; // clip to the box
+      // cells far outside the box are dropped (asymptotes); the straight cut at the box is done by clipping planes
+      o[2] = Math.abs(z) <= 5 * Math.max(hi[2], -lo[2]) ? z : NaN;
     },
     rx,
     ry,
