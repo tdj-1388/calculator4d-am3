@@ -8,19 +8,18 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 
 ## Capitolo 1 — Varietà differenziali (`1_variaf`, lezioni 29/09 → 16/10)
 
-| Lezione | Contenuti                                                                                                                                                 | Feature app                                                                  |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 29/09   | Coniche; funzioni vettoriali, jacobiana; omeomorfismi, diffeomorfismi; coordinate polari; **Dini in $\mathbb{R}^2$** (enunciato + dim.)                   | Jacobiana simbolica; test "è diffeomorfismo?"; Dini 2D                       |
-| 01/10   | Derivate prima/seconda della funzione implicita; **Taylor della funzione implicita**; Dini in $\mathbb{R}^n$; Dini per sistemi; jacobiana della implicita | Taylor implicito di grado $k$; Dini per sistemi                              |
-| 02/10   | Diffeomorfismo locale; **teorema della funzione inversa**; sviluppo dell'inversa; immersioni e sommersioni; curva a 8                                     | Inversa locale + Taylor dell'inversa; classificazione immersione/sommersione |
-| 06/10   | Curve regolari: forma **parametrica / grafico / cartesiana**; passaggi tra forme; definizione di varietà; **equivalenza delle tre presentazioni**         | Convertitore tra forme                                                       |
-| 08/10   | Superficie parametrica (dove è immersiva, auto-intersezioni); **spazio tangente** (vettoriale e affine); sfera nelle 3 forme; elica                       | Tangente/normale in ogni forma                                               |
-| 13/10   | Esercizi spazio tangente; **estremi vincolati**, punti stazionari su $M$; caso parametrico                                                                | Ricerca stazionari su $M$                                                    |
-| 14/10   | Spazio ortogonale; **moltiplicatori di Lagrange**; condizione di rango; equilibrio vincolato (guida rotante)                                              | Lagrange visuale ($\nabla f \parallel \nabla g$)                             |
-| 15/10   | **Metodo generale estremi assoluti su compatto**; natura dei punti con Dini                                                                               | Wizard "estremi assoluti"                                                    |
+| Lezione | Contenuti | Feature app |
+|---|---|---|
+| 29/09 | Coniche; funzioni vettoriali, jacobiana; omeomorfismi, diffeomorfismi; coordinate polari; **Dini in $\mathbb{R}^2$** (enunciato + dim.) | Jacobiana simbolica; test "è diffeomorfismo?"; Dini 2D |
+| 01/10 | Derivate prima/seconda della funzione implicita; **Taylor della funzione implicita**; Dini in $\mathbb{R}^n$; Dini per sistemi; jacobiana della implicita | Taylor implicito di grado $k$; Dini per sistemi |
+| 02/10 | Diffeomorfismo locale; **teorema della funzione inversa**; sviluppo dell'inversa; immersioni e sommersioni; curva a 8 | Inversa locale + Taylor dell'inversa; classificazione immersione/sommersione |
+| 06/10 | Curve regolari: forma **parametrica / grafico / cartesiana**; passaggi tra forme; definizione di varietà; **equivalenza delle tre presentazioni** | Convertitore tra forme |
+| 08/10 | Superficie parametrica (dove è immersiva, auto-intersezioni); **spazio tangente** (vettoriale e affine); sfera nelle 3 forme; elica | Tangente/normale in ogni forma |
+| 13/10 | Esercizi spazio tangente; **estremi vincolati**, punti stazionari su $M$; caso parametrico | Ricerca stazionari su $M$ |
+| 14/10 | Spazio ortogonale; **moltiplicatori di Lagrange**; condizione di rango; equilibrio vincolato (guida rotante) | Lagrange visuale ($\nabla f \parallel \nabla g$) |
+| 15/10 | **Metodo generale estremi assoluti su compatto**; natura dei punti con Dini | Wizard "estremi assoluti" |
 
 ### Enunciati chiave (forma usata nel corso)
-
 - **Dini in $\mathbb{R}^2$.** $g\in C^k$ vicino a $(x_0,y_0)$, $g(x_0,y_0)=0$, $\partial_y g(x_0,y_0)\neq0$ ⇒ esiste $\varphi\in C^k$ locale con $g(x,\varphi(x))=0$ e
   $\varphi'(x)=-\dfrac{\partial_x g}{\partial_y g}(x,\varphi(x))$.
 - **Dini per sistemi.** $G:\mathbb{R}^{n}\to\mathbb{R}^{m}$, minore $m\times m$ invertibile rispetto alle variabili da esplicitare ⇒ funzione implicita con $J_\varphi=-(\partial_{y}G)^{-1}\partial_{x}G$.
@@ -40,17 +39,16 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 
 ## Capitolo 2 — Integrazione multidimensionale (`2_intmul`, lezioni 20/10 → 29/10)
 
-| Lezione | Contenuti                                                                                                                                                            | Feature app                                                          |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 20/10   | Riemann multidimensionale e limiti; σ-algebre, misura di Lebesgue, Carathéodory, Vitali, trascurabili, q.o., Cantor                                                  | (solo teoria — schede esplicative)                                   |
-| 22/10   | Funzioni misurabili/semplici; integrale di Lebesgue; Riemann ⇒ Lebesgue; impropri; **Fubini, Tonelli**; **cambio di variabile**                                      | Fubini con scelta fette; Tonelli per integrabilità; cambio variabile |
-| 23/10   | Sferiche, affini; Fubini su domini (l'ordine conta); aree polari; volumi (cono, cilindro, sfera); **simmetrie**; variabili separate                                  | Libreria coordinate; rilevamento simmetrie                           |
-| 27/10   | Integrale gaussiano; integrabilità al variare di parametri; **baricentro, momento d'inerzia**; **Guldino** (solidi); misura $k$-dim di parallelepipedo               | Baricentro/inerzia; Guldino                                          |
-| 29/10   | **Gramiano**, Cauchy–Binet; **integrale su varietà**; indipendenza dalla parametrizzazione; curve, superfici, grafici; area semisfera in 3 modi; Guldino (superfici) | Integrali su varietà con elemento d'area automatico                  |
-| 30/10   | Aree/baricentri di superfici; esercizi volumi in più modi                                                                                                            | "Calcola in più modi" e confronto                                    |
+| Lezione | Contenuti | Feature app |
+|---|---|---|
+| 20/10 | Riemann multidimensionale e limiti; σ-algebre, misura di Lebesgue, Carathéodory, Vitali, trascurabili, q.o., Cantor | (solo teoria — schede esplicative) |
+| 22/10 | Funzioni misurabili/semplici; integrale di Lebesgue; Riemann ⇒ Lebesgue; impropri; **Fubini, Tonelli**; **cambio di variabile** | Fubini con scelta fette; Tonelli per integrabilità; cambio variabile |
+| 23/10 | Sferiche, affini; Fubini su domini (l'ordine conta); aree polari; volumi (cono, cilindro, sfera); **simmetrie**; variabili separate | Libreria coordinate; rilevamento simmetrie |
+| 27/10 | Integrale gaussiano; integrabilità al variare di parametri; **baricentro, momento d'inerzia**; **Guldino** (solidi); misura $k$-dim di parallelepipedo | Baricentro/inerzia; Guldino |
+| 29/10 | **Gramiano**, Cauchy–Binet; **integrale su varietà**; indipendenza dalla parametrizzazione; curve, superfici, grafici; area semisfera in 3 modi; Guldino (superfici) | Integrali su varietà con elemento d'area automatico |
+| 30/10 | Aree/baricentri di superfici; esercizi volumi in più modi | "Calcola in più modi" e confronto |
 
 ### Formule chiave
-
 - **Fubini** con sezioni: $\vec x=(\vec x',\vec x'')$, $E_{\vec x'}=\{\vec x'':(\vec x',\vec x'')\in E\}$,
   $\displaystyle\int_E f=\int_{\pi'(E)}\Big(\int_{E_{\vec x'}}f(\vec x',\vec x'')\,d\vec x''\Big)d\vec x'$.
   Terminologia app: **per fili** ($\vec x''$ di dimensione 1: prima l'integrale su segmenti) e **per strati** ($\vec x'$ di dimensione 1: prima l'integrale su sezioni piane).
@@ -74,16 +72,15 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 
 ## Capitolo 3 — Integrazione dei campi vettoriali / Stokes (`3_stokes`, lezioni 30/10 → 10/11)
 
-| Lezione | Contenuti                                                                                                          | Feature app                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| 30/10   | Semispazio, **varietà con bordo**, interno e bordo                                                                 | Visualizzazione bordo                           |
-| 03/11   | **Orientazione** di $\mathbb{R}^m$, aperti, varietà; atlanti orientati; Möbius; **orientazione indotta sul bordo** | Campo normale, freccia di percorrenza del bordo |
-| 05/11   | **Flusso**; **formula del determinante**; **Gauss**; **Green**; aree con circuitazione                             | Flusso, Gauss, Green                            |
-| 06/11   | **Teorema del gradiente**; **Kelvin–Stokes** (dim. via Green); verifica su calotta                                 | Kelvin–Stokes                                   |
-| 10/11   | Esercitazione su appelli 24/01/2025 e 07/02/2025                                                                   | Libreria esempi d'esame                         |
+| Lezione | Contenuti | Feature app |
+|---|---|---|
+| 30/10 | Semispazio, **varietà con bordo**, interno e bordo | Visualizzazione bordo |
+| 03/11 | **Orientazione** di $\mathbb{R}^m$, aperti, varietà; atlanti orientati; Möbius; **orientazione indotta sul bordo** | Campo normale, freccia di percorrenza del bordo |
+| 05/11 | **Flusso**; **formula del determinante**; **Gauss**; **Green**; aree con circuitazione | Flusso, Gauss, Green |
+| 06/11 | **Teorema del gradiente**; **Kelvin–Stokes** (dim. via Green); verifica su calotta | Kelvin–Stokes |
+| 10/11 | Esercitazione su appelli 24/01/2025 e 07/02/2025 | Libreria esempi d'esame |
 
 ### Convenzioni del corso (da rispettare nel codice)
-
 - **Normale uscente per prima**: $(\vec e_1,\dots,\vec e_{m-1})$ positiva su $\partial\mathbb{H}^m$ ⇔ $(-\vec e_m,\vec e_1,\dots,\vec e_{m-1})$ positiva in $\mathbb{R}^m$.
   In pratica: per una regione piana il bordo è percorso in senso antiorario; per una superficie orientata da $\vec n$, il bordo è percorso lasciando la superficie a sinistra guardando da $\vec n$.
 - **Formula del determinante** (flusso attraverso ipersuperficie parametrizzata $\gamma:V\subseteq\mathbb{R}^{n-1}\to\mathbb{R}^n$, orientata coerentemente):
@@ -98,17 +95,16 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 
 ## Capitolo 4 — Teoria generale EDO (`4_edogen`, lezioni 12/11 → 24/11)
 
-| Lezione | Contenuti                                                                                                                                       | Feature app                                        |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 12/11   | Forma normale; ordine superiore → sistema; **problema di Cauchy**; **Cauchy–Lipschitz locale** (Volterra + contrazioni); stima di $\delta$      | Riduzione a sistema; check ipotesi C–L             |
-| 13/11   | **Iterate di Picard**; unicità globale; soluzioni massimali; **fuga dai compatti**; C–L globale (crescita sublineare); EDO lineari              | Animazione iterate di Picard; intervallo massimale |
-| 17/11   | **EDO autonome**; invarianza per traslazioni; orbite, **ritratto in fase**, equilibri, stabilità; RIF scalare dal grafico di $g$; effetto Allee | Ritratto in fase 1D/2D                             |
-| 19/11   | Autonome 2° ordine; orbite chiuse ⇔ periodiche; campi gradiente; sistemi equivalenti; **integrali primi**; **integrale dell'energia**; pendolo  | Curve di livello dell'integrale primo              |
-| 20/11   | Flusso di un sistema autonomo; integrali primi e **forme differenziali**; **fattore integrante**; **equazioni differenziali totali**            | E.d.t.: chiusura, fattore integrante               |
-| 24/11   | E.d.t. a variabili separabili; **Lotka–Volterra** (equilibri, orbite, valori medi)                                                              | Preset Lotka–Volterra                              |
+| Lezione | Contenuti | Feature app |
+|---|---|---|
+| 12/11 | Forma normale; ordine superiore → sistema; **problema di Cauchy**; **Cauchy–Lipschitz locale** (Volterra + contrazioni); stima di $\delta$ | Riduzione a sistema; check ipotesi C–L |
+| 13/11 | **Iterate di Picard**; unicità globale; soluzioni massimali; **fuga dai compatti**; C–L globale (crescita sublineare); EDO lineari | Animazione iterate di Picard; intervallo massimale |
+| 17/11 | **EDO autonome**; invarianza per traslazioni; orbite, **ritratto in fase**, equilibri, stabilità; RIF scalare dal grafico di $g$; effetto Allee | Ritratto in fase 1D/2D |
+| 19/11 | Autonome 2° ordine; orbite chiuse ⇔ periodiche; campi gradiente; sistemi equivalenti; **integrali primi**; **integrale dell'energia**; pendolo | Curve di livello dell'integrale primo |
+| 20/11 | Flusso di un sistema autonomo; integrali primi e **forme differenziali**; **fattore integrante**; **equazioni differenziali totali** | E.d.t.: chiusura, fattore integrante |
+| 24/11 | E.d.t. a variabili separabili; **Lotka–Volterra** (equilibri, orbite, valori medi) | Preset Lotka–Volterra |
 
 ### Enunciati chiave
-
 - Forma normale $y'=f(t,y)$, $f:\Omega\subseteq\mathbb{R}\times\mathbb{R}^n\to\mathbb{R}^n$.
 - **C–L locale**: $f$ continua e localmente lipschitziana in $y$ uniformemente in $t$ (basta $\partial_y f$ continua) ⇒ esistenza e unicità locale.
 - **Picard**: $\psi_0=y_0$, $\psi_{k+1}(t)=y_0+\int_{t_0}^tf(s,\psi_k(s))\,ds$.
@@ -122,16 +118,15 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 
 ## Capitolo 5 — EDO lineari (`5_edolin`, lezioni 26/11 → 04/12, in corso)
 
-| Lezione | Contenuti                                                                                                                            | Feature app                           |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| 26/11   | Sistemi lineari $y'=A(t)y+b(t)$; omogeneo; **matrice risolvente**; sistema completo                                                  | Risolvente simbolica                  |
-| 27/11   | **Variazione delle costanti** (Lagrange); sovrapposizione; sistemi reali nel piano come eq. complesse; **EDO scalari di ordine $n$** | Solver passo-passo                    |
-| 01/12   | Coeff. costanti; **matrice esponenziale** e proprietà; $e^{tA}$; autovalori/autovettori; autovalori complessi                        | $e^{tA}$ simbolica + ritratto lineare |
-| 03/12   | Unico autovalore; **autospazi generalizzati**; caso non omogeneo                                                                     | Jordan/autospazi generalizzati        |
-| 04/12   | Termine noto polinomio × esponenziale (metodo di somiglianza); ordine $n$; **equazioni di Eulero**                                   | Somiglianza; Eulero                   |
+| Lezione | Contenuti | Feature app |
+|---|---|---|
+| 26/11 | Sistemi lineari $y'=A(t)y+b(t)$; omogeneo; **matrice risolvente**; sistema completo | Risolvente simbolica |
+| 27/11 | **Variazione delle costanti** (Lagrange); sovrapposizione; sistemi reali nel piano come eq. complesse; **EDO scalari di ordine $n$** | Solver passo-passo |
+| 01/12 | Coeff. costanti; **matrice esponenziale** e proprietà; $e^{tA}$; autovalori/autovettori; autovalori complessi | $e^{tA}$ simbolica + ritratto lineare |
+| 03/12 | Unico autovalore; **autospazi generalizzati**; caso non omogeneo | Jordan/autospazi generalizzati |
+| 04/12 | Termine noto polinomio × esponenziale (metodo di somiglianza); ordine $n$; **equazioni di Eulero** | Somiglianza; Eulero |
 
 ### Formule chiave
-
 - $e^X=\sum X^n/n!$; $e^{X+Y}=e^Xe^Y$ se commutano; $e^{PXP^{-1}}=Pe^XP^{-1}$; $\det e^X=e^{\operatorname{tr}X}$.
 - $e^{tA}=\Phi(t)\Phi(0)^{-1}$; $v e^{\lambda t}$ soluzione ⇔ $Av=\lambda v$.
 - $\lambda\notin\mathbb{R}$: soluzioni reali $\operatorname{Re}(ve^{\lambda t})$, $\operatorname{Im}(ve^{\lambda t})$.
@@ -142,7 +137,6 @@ Quando serve il dettaglio di un enunciato, aprire il `.tex` della lezione indica
 ---
 
 ## Notazioni globali (macro delle trascrizioni)
-
 `\R`, `\C`, `\N`, `\vF`=$\vec F$, `\vn`=$\vec n$, `\vt`=$\vec t$, `\vx`=$\vec x$, `\dive`=div, `\rot`=rot,
 $d\lambda_M$ misura su varietà, $\Phi_S(\vec G)$ flusso, $+\partial S$ bordo orientato, R.I.F. = ritratto in fase,
 e.d.t. = equazione differenziale totale. Usare le stesse in KaTeX nel pannello procedimento.

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
-  base: '/calcolatrice-an3/',
+  base: '/calculator4d-am3/',
   plugins: [react()],
   resolve: {
     alias: {

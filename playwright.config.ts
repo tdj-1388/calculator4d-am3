@@ -4,8 +4,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   webServer: {
     command: 'npm run build && npm run preview -- --port 4173',
-    url: 'http://localhost:4173/calcolatrice-an3/',
+    url: 'http://localhost:4173/calculator4d-am3/',
     reuseExistingServer: true,
   },
-  use: { baseURL: 'http://localhost:4173/calcolatrice-an3/' },
+  use: { baseURL: 'http://localhost:4173/calculator4d-am3/' },
 });
