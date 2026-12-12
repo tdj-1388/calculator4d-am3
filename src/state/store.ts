@@ -1,3 +1,4 @@
+import { nextColor } from '../ui/palette';
 import { create } from 'zustand';
 import type { CasStatus } from '../cas/client';
 import {
@@ -12,6 +13,8 @@ export interface RowState {
   id: string;
   source: string;
   visible: boolean;
+  /** Fixed at creation: deleting another row does not recolour this one. */
+  color: string;
   /** Coordinate system chosen on the keypad when typing ρ, θ, φ (disambiguates `rho = 2`). */
   coords?: CoordSystem;
 }
@@ -38,6 +41,9 @@ interface State {
   /** Geometry errors per row id, reported by the 2D view. */
   sceneErrors: Record<string, string>;
   setSceneErrors: (e: Record<string, string>) => void;
+  /** Non-fatal notes per row id (reduced sampling, non-isolated singular locus…). */
+  sceneNotes: Record<string, string>;
+  setSceneNotes: (n: Record<string, string>) => void;
   /** Active keypad tab. */
   coordTab: CoordSystem;
   setCoordTab: (c: CoordSystem) => void;
@@ -60,7 +66,7 @@ let counter = 0;
 const newId = () => `r${++counter}`;
 
 export const useStore = create<State>((set) => ({
-  rows: [{ id: newId(), source: '', visible: true }],
+  rows: [{ id: newId(), source: '', visible: true, color: nextColor([]) }],
   cas: { status: 'idle' },
   setCas: (status, detail) => set({ cas: detail ? { status, detail } : { status } }),
   coordTab: 'cartesian',
@@ -74,6 +80,8 @@ export const useStore = create<State>((set) => ({
   setTime: (time) => set({ time }),
   sceneErrors: {},
   setSceneErrors: (sceneErrors) => set({ sceneErrors }),
+  sceneNotes: {},
+  setSceneNotes: (sceneNotes) => set({ sceneNotes }),
   setInputMode: (inputMode) => set({ inputMode }),
   toggleVisible: (id) =>
     set((s) => ({ rows: s.rows.map((r) => (r.id === id ? { ...r, visible: !r.visible } : r)) })),
@@ -83,13 +91,23 @@ export const useStore = create<State>((set) => ({
     set((s) => ({ rows: s.rows.map((r) => (r.id === id ? { ...r, source } : r)) })),
   addRow: (source = '') => {
     const id = newId();
-    set((s) => ({ rows: [...s.rows, { id, source, visible: true }] }));
+    set((s) => ({
+      rows: [
+        ...s.rows,
+        { id, source, visible: true, color: nextColor(s.rows.map((r) => r.color)) },
+      ],
+    }));
     return id;
   },
   removeRow: (id) =>
     set((s) => {
       const rows = s.rows.filter((r) => r.id !== id);
-      return { rows: rows.length > 0 ? rows : [{ id: newId(), source: '', visible: true }] };
+      return {
+        rows:
+          rows.length > 0
+            ? rows
+            : [{ id: newId(), source: '', visible: true, color: nextColor([]) }],
+      };
     }),
   setSlider: (name, value) => set((s) => ({ sliderValues: { ...s.sliderValues, [name]: value } })),
   setSliderConfig: (name, cfg) =>

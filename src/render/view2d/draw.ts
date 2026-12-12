@@ -75,14 +75,22 @@ function drawGrid(ctx: CanvasRenderingContext2D, vp: Viewport) {
   for (const x of tx.major) {
     if (Math.abs(x) < tx.step * 1e-9) continue;
     const [px] = worldToScreen(vp, x, 0);
-    ctx.fillText(formatTick(x, tx.step), px, Math.min(ay + 4, vp.height - 16));
+    const text = formatTick(x, tx.step);
+    // a label that would be cut by the canvas edge reads wrongly ("-10" as "10"): skip it
+    const half = ctx.measureText(text).width / 2 + 2;
+    if (px - half < 0 || px + half > vp.width) continue;
+    ctx.fillText(text, px, Math.min(ay + 4, vp.height - 16));
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   for (const y of ty.major) {
     if (Math.abs(y) < ty.step * 1e-9) continue;
     const [, py] = worldToScreen(vp, 0, y);
-    ctx.fillText(formatTick(y, ty.step), ax + 6, py);
+    if (py < 8 || py > vp.height - 8) continue;
+    const text = formatTick(y, ty.step);
+    // keep the label inside the canvas when the axis is near the right edge
+    const x0 = Math.min(ax + 6, vp.width - ctx.measureText(text).width - 4);
+    ctx.fillText(text, x0, py);
   }
 }
 
@@ -134,6 +142,35 @@ function drawGeometry(
     ctx.lineWidth = 2.4;
     for (const p of g.polylines) path(ctx, vp, p);
     ctx.stroke();
+  }
+
+  // vector field: unit arrows of fixed length, colour by magnitude (blue → orange)
+  if (g.arrows) {
+    const { origins, dirs, mags } = g.arrows;
+    let max = 0;
+    for (const v of mags) max = Math.max(max, v);
+    const len = 26;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < mags.length; i++) {
+      const [px, py] = worldToScreen(vp, origins[2 * i] as number, origins[2 * i + 1] as number);
+      const dx = dirs[2 * i] as number;
+      const dy = -(dirs[2 * i + 1] as number); // screen y points down
+      const t = max > 0 ? (mags[i] as number) / max : 0;
+      ctx.strokeStyle = `rgb(${Math.round(86 + 131 * t)},${Math.round(180 - 86 * t)},${Math.round(233 - 195 * t)})`;
+      const x0 = px - (dx * len) / 2;
+      const y0 = py - (dy * len) / 2;
+      const x1 = px + (dx * len) / 2;
+      const y1 = py + (dy * len) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - 7 * (dx * 0.87 - dy * 0.5), y1 - 7 * (dy * 0.87 + dx * 0.5));
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - 7 * (dx * 0.87 + dy * 0.5), y1 - 7 * (dy * 0.87 - dx * 0.5));
+      ctx.stroke();
+    }
   }
 
   // singular / critical markers

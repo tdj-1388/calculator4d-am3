@@ -10,8 +10,8 @@ export interface Viewport {
   height: number;
 }
 
-export const MIN_SCALE = 1e-6;
-export const MAX_SCALE = 1e9;
+export const MIN_SCALE = 1e-4;
+export const MAX_SCALE = 1e7;
 
 export const defaultViewport = (width = 800, height = 600): Viewport => ({
   cx: 0,

@@ -15,16 +15,51 @@ export interface FieldHandle {
   insert: (k: KeyInsert) => void;
   backspace: () => void;
   move: (dir: -1 | 1) => void;
+  focus: () => void;
 }
 
-let active: { rowId: string; handle: FieldHandle } | null = null;
+const fields = new Map<string, FieldHandle>();
+let lastRow: string | null = null;
+let focused: string | null = null;
+let pendingFocus: string | null = null;
 
-export function activateField(rowId: string, handle: FieldHandle) {
-  active = { rowId, handle };
+/** A field registers when mounted, so the keypad can type into a row that has no caret yet. */
+export function registerField(rowId: string, handle: FieldHandle) {
+  fields.set(rowId, handle);
+  if (pendingFocus === rowId) {
+    pendingFocus = null;
+    handle.focus();
+  }
 }
-export function deactivateField(rowId: string) {
-  if (active?.rowId === rowId) active = null;
+export function unregisterField(rowId: string) {
+  fields.delete(rowId);
+  if (lastRow === rowId) lastRow = null;
+  if (focused === rowId) focused = null;
 }
-export function activeField() {
-  return active;
+export function activateField(rowId: string) {
+  lastRow = rowId;
+  focused = rowId;
+}
+/** The field loses the caret (the keypad keeps typing into the last used row). */
+export function releaseField(rowId: string) {
+  if (focused === rowId) focused = null;
+}
+/** Esc: forget the selected row. */
+export function clearSelection() {
+  lastRow = null;
+  focused = null;
+}
+/** Focus the field of this row now, or as soon as it mounts. */
+export function focusRow(rowId: string) {
+  lastRow = rowId;
+  focused = rowId;
+  const h = fields.get(rowId);
+  if (h) h.focus();
+  else pendingFocus = rowId;
+}
+/** Row the keypad types into: focused one, else the last one used, else `fallback`. */
+export function targetField(fallback: string): { rowId: string; handle: FieldHandle } | null {
+  const rowId = focused ?? lastRow ?? fallback;
+  const handle = fields.get(rowId);
+  return handle ? { rowId, handle } : null;
 }

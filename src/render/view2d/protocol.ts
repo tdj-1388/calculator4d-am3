@@ -58,6 +58,10 @@ export interface RowGeometry {
   region?: RegionMask;
   /** Boundary curves of a region, one entry per constraint. */
   boundaries: { polylines: Float64Array[]; strict: boolean }[];
+  /** Vector field samples (field2d): origins (xy), unit directions (xy), magnitudes. */
+  arrows?: { origins: Float32Array; dirs: Float32Array; mags: Float32Array };
+  /** Non-fatal note shown on the row (reduced sampling, non-isolated singular locus…). */
+  warning?: string;
   error?: string;
   ms: number;
 }
@@ -79,6 +83,10 @@ export function transferList(res: SceneResult): ArrayBuffer[] {
     for (const l of g.levels) for (const p of l.polylines) out.push(p.buffer as ArrayBuffer);
     for (const b of g.boundaries) for (const p of b.polylines) out.push(p.buffer as ArrayBuffer);
     if (g.region) out.push(g.region.mask.buffer as ArrayBuffer);
+    if (g.arrows) {
+      out.push(g.arrows.origins.buffer as ArrayBuffer, g.arrows.dirs.buffer as ArrayBuffer);
+      out.push(g.arrows.mags.buffer as ArrayBuffer);
+    }
   }
   return out;
 }

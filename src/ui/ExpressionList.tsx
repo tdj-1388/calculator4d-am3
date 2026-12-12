@@ -1,3 +1,4 @@
+import { clearSelection, focusRow } from './fieldRegistry';
 import { Suspense, useMemo } from 'react';
 import { collectUserFunctions } from '@core/expr';
 import type { AnalyzedRow } from '@core/objects';
@@ -7,7 +8,6 @@ import { Keypad } from './Keypad';
 import { MathInput } from './MathInput';
 import { TextInput } from './TextInput';
 import type { CoordSystem } from '@core/objects';
-import { colorOf } from './palette';
 import './ExpressionList.css';
 
 const KIND_LABEL: Record<string, string> = {
@@ -45,7 +45,14 @@ const ONLY_3D = new Set([
 const ONLY_2D = new Set(['graph2d', 'implicit2d', 'region2d', 'parametric2d', 'polar']);
 
 /** Hint shown when the row is not drawn in the active view. */
+const NOT_YET: Record<string, string> = {
+  'ode-scalar': 'non ancora disegnabile (EDO: fase F8)',
+  'ode-system': 'non ancora disegnabile (EDO: fase F8)',
+  manifold: 'non ancora disegnabile (varietà: fase F5)',
+};
+
 function otherViewHint(kind: string, mode: '2d' | '3d'): string | null {
+  if (NOT_YET[kind]) return NOT_YET[kind] as string;
   if (mode === '2d' && ONLY_3D.has(kind)) return 'visibile nella vista 3D';
   if (mode === '3d' && ONLY_2D.has(kind)) return 'visibile nella vista 2D';
   return null;
@@ -60,14 +67,15 @@ const COORD_LABEL: Record<CoordSystem, string> = {
 
 interface RowProps {
   row: AnalyzedRow;
-  index: number;
+  color: string;
   visible: boolean;
   functions: ReadonlySet<string>;
   value?: number;
   evalError?: string;
+  note?: string;
 }
 
-function Row({ row, index, visible, functions, value, evalError }: RowProps) {
+function Row({ row, color, visible, functions, value, evalError, note }: RowProps) {
   const setSource = useStore((s) => s.setSource);
   const removeRow = useStore((s) => s.removeRow);
   const toggleVisible = useStore((s) => s.toggleVisible);
@@ -79,7 +87,7 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
   return (
     <li
       className={classes}
-      style={{ ['--row-color' as string]: colorOf(index) }}
+      style={{ ['--row-color' as string]: color }}
       data-testid="row"
       data-kind={row.kind}
     >
@@ -120,6 +128,11 @@ function Row({ row, index, visible, functions, value, evalError }: RowProps) {
               {COORD_LABEL[row.coords]}
             </span>
           )}
+          {note && (
+            <span className="row__hint" data-testid="row-note" title={note}>
+              ⚠ {note}
+            </span>
+          )}
           {hint && (
             <span className="row__hint" data-testid="view-hint">
               {hint}
@@ -153,10 +166,25 @@ export function ExpressionList() {
   const analysis = getAnalysis(rows);
   const params = getParams(analysis, sliderValues);
   const sceneErrors = useStore((s) => s.sceneErrors);
+  const sceneNotes = useStore((s) => s.sceneNotes);
   const functions = useMemo(() => collectUserFunctions(rows.map((r) => r.source)), [rows]);
 
   return (
-    <aside className="list" aria-label="Lista espressioni">
+    <aside
+      className="list"
+      aria-label="Lista espressioni"
+      // capture phase: MathLive would otherwise turn Ctrl+Enter into a line break
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+          focusRow(addRow());
+        } else if (e.key === 'Escape') {
+          clearSelection();
+          (document.activeElement as HTMLElement | null)?.blur?.();
+        }
+      }}
+    >
       <div className="list__head">
         <h1>Espressioni</h1>
         <CasChip />
@@ -175,10 +203,11 @@ export function ExpressionList() {
             <Row
               key={r.id}
               row={r}
-              index={i}
+              color={rows[i]?.color ?? '#0072B2'}
               visible={rows[i]?.visible ?? true}
               functions={functions}
               {...(r.defines ? { value: params.values.get(r.defines) } : {})}
+              {...(sceneNotes[r.id] ? { note: sceneNotes[r.id] as string } : {})}
               {...(params.errors.has(r.id) || sceneErrors[r.id]
                 ? { evalError: (params.errors.get(r.id) ?? sceneErrors[r.id]) as string }
                 : {})}
@@ -186,7 +215,7 @@ export function ExpressionList() {
           ))}
         </Suspense>
       </ul>
-      <button className="list__add" onClick={() => addRow()}>
+      <button className="list__add" onClick={() => focusRow(addRow())}>
         + nuova riga
       </button>
       {analysis.autoSliders.length > 0 && (

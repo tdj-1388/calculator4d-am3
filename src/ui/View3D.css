@@ -54,7 +54,7 @@
 }
 .modetoggle {
   position: absolute;
-  left: 392px;
+  left: calc(var(--list-w) + 12px);
   top: 12px;
   z-index: 5;
   display: flex;

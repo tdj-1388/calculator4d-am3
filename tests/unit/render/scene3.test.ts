@@ -120,3 +120,20 @@ describe('SCENA_3D (F3 acceptance gallery)', () => {
     expect(t.vertices - t.edges + t.faces).toBe(0);
   });
 });
+
+describe('user ranges on implicit surfaces', () => {
+  it('cylinder x²+y²=25 with -4<=z<=4: area 2π·5·8, cut exactly at z = ±4', () => {
+    const [g] = build(['x^2+y^2=25, -4<=z<=4'], 8, 80);
+    expect(g!.error).toBeUndefined();
+    const m = g!.meshes[0]!;
+    expect(Math.abs(meshArea(m) / (2 * Math.PI * 5 * 8) - 1)).toBeLessThan(0.03);
+    let zmin = Infinity;
+    let zmax = -Infinity;
+    for (let i = 2; i < m.positions.length; i += 3) {
+      zmin = Math.min(zmin, m.positions[i]!);
+      zmax = Math.max(zmax, m.positions[i]!);
+    }
+    expect(zmin).toBeCloseTo(-4, 5);
+    expect(zmax).toBeCloseTo(4, 5);
+  });
+});

@@ -97,3 +97,15 @@ test('vista 2D: un punto libero si trascina e riscrive la riga', async ({ page }
   expect(Number(/\(([-\d.]+),/.exec(v)?.[1])).toBeGreaterThan(0.5); // ≈ 1 world unit to the right
   expect(problems).toEqual([]);
 });
+
+test('vista 2D: il campo piano F=(y,-x) disegna frecce', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  await page.getByLabel('Espressione').first().fill('F=(y,-x)');
+  await expect
+    .poll(async () => {
+      const raw = await page.getByTestId('view2d').getAttribute('data-scene');
+      return raw ? (JSON.parse(raw) as { arrows: number }).arrows : 0;
+    })
+    .toBeGreaterThan(20);
+});

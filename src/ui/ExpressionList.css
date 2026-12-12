@@ -1,5 +1,8 @@
+:root {
+  --list-w: 380px;
+}
 .list {
-  width: 380px;
+  width: var(--list-w);
   max-width: 100%;
   padding: 12px;
   border-right: 1px solid #d8dce3;
@@ -130,7 +133,7 @@
   --_text-font-family: inherit;
 }
 .mathinput math-field:focus-within {
-  outline: 2px solid #bcd0f7;
+  outline: 2px solid #1d4ed8;
   border-radius: 4px;
 }
 .mathinput math-field::part(menu-toggle),

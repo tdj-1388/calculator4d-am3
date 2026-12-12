@@ -8,6 +8,7 @@ const DRAWABLE = new Set([
   'region2d',
   'parametric2d',
   'polar',
+  'field2d',
   'point',
   'function',
 ]);

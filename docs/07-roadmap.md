@@ -127,3 +127,6 @@ F0 Setup ─► F1 Espressioni ─► F2 Vista 2D ─► F3 Vista 3D ─► F4 C
 2. Prompt tipo: *"Leggi CLAUDE.md e docs/07-roadmap.md. Lavora sulla fase Fx. Prima proponi un piano di task (max 10), poi implementa un task alla volta con test. Alla fine aggiorna le checkbox."*
 3. Per una feature matematica: *"Prima di implementare, aggiungi il caso a tests/golden/casi_verificati.py, eseguilo, poi scrivi il test TS che usa il valore atteso."*
 4. Per nuove lezioni del corso: *"Leggi ../latex/<data>_trascritta.tex e aggiorna docs/01-programma-corso.md e, se serve, docs/02."*
+
+### Giro di fix dopo F4 (revisore)
+- Intervalli `x/y/z` rispettati da curve/superfici implicite; campi piani 2D; colori di riga stabili; legenda del solido tinta sul colore della riga; tastiera senza campo attivo + Ctrl+Invio/Esc; etichette assi non tagliate; limiti di zoom; avviso «luogo singolare non isolato» e «intervallo molto lungo»; a11y (focus ≥3:1, `role=img` solo sul canvas).

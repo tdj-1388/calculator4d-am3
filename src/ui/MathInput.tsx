@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MathfieldElement } from 'mathlive';
 import { fromLatex, parseRow, rowToLatex } from '@core/expr';
-import { activateField, deactivateField } from './fieldRegistry';
+import { activateField, registerField, releaseField, unregisterField } from './fieldRegistry';
 
 interface Props {
   rowId: string;
@@ -40,28 +40,29 @@ export function MathInput({ rowId, source, functions, ariaLabel, placeholder, on
       mf.setAttribute('aria-label', ariaLabel);
       if (placeholder) mf.placeholder = placeholder;
       mf.addEventListener('input', () => onChangeRef.current(fromLatex(mf.value)));
-      mf.addEventListener('focus', () =>
-        activateField(rowId, {
-          insert: (k) => {
-            mf.insert(k.latex ?? k.text, { focus: true, feedback: false });
-          },
-          backspace: () => {
-            mf.executeCommand('deleteBackward');
-            mf.focus();
-          },
-          move: (dir) => {
-            mf.executeCommand(dir < 0 ? 'moveToPreviousChar' : 'moveToNextChar');
-            mf.focus();
-          },
-        }),
-      );
+      mf.addEventListener('focus', () => activateField(rowId));
+      mf.addEventListener('blur', () => releaseField(rowId));
       host.current.appendChild(mf);
+      registerField(rowId, {
+        insert: (k) => {
+          mf.insert(k.latex ?? k.text, { focus: true, feedback: false });
+        },
+        backspace: () => {
+          mf.executeCommand('deleteBackward');
+          mf.focus();
+        },
+        move: (dir) => {
+          mf.executeCommand(dir < 0 ? 'moveToPreviousChar' : 'moveToNextChar');
+          mf.focus();
+        },
+        focus: () => mf.focus(),
+      });
       field.current = mf;
       setReady(true);
     });
     return () => {
       cancelled = true;
-      deactivateField(rowId);
+      unregisterField(rowId);
       field.current?.remove();
       field.current = null;
     };
@@ -76,7 +77,8 @@ export function MathInput({ rowId, source, functions, ariaLabel, placeholder, on
     if (squash(fromLatex(mf.value)) === squash(source)) return;
     if (mf.hasFocus()) return;
     const r = parseRow(source, { functions });
-    mf.value = r.ok ? rowToLatex(r.value) : '';
+    // an unparsable source is shown as typed (never silently blanked)
+    mf.value = r.ok ? rowToLatex(r.value) : source;
   }, [source, functions, ready]);
 
   return <div ref={host} className="mathinput" data-ready={ready} />;

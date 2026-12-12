@@ -117,6 +117,31 @@ function curve(
   return samplePolylines(fn, t0, t1, { tol: c.tol, jump: c.jump, initial });
 }
 
+/** Longest parameter interval sampled densely enough (≈ 10 samples per unit of t, capped). */
+const MAX_SAMPLES = 20000;
+
+/** Sampling of a parameter interval chosen by the user (parametric, polar): warns when it is too long. */
+function sampleParam(
+  g: RowGeometry,
+  fn: (t: number, out: Float64Array) => void,
+  t0: number,
+  t1: number,
+  c: Ctx,
+): Float64Array[] {
+  if (!(t1 > t0)) return [];
+  const need = Math.ceil((t1 - t0) * 10);
+  if (need > MAX_SAMPLES) {
+    g.warning =
+      'Intervallo del parametro molto lungo: campionamento ridotto, la curva può risultare imprecisa';
+  }
+  return samplePolylines(fn, t0, t1, {
+    tol: c.tol,
+    jump: c.jump,
+    initial: Math.min(MAX_SAMPLES, Math.max(400, need)),
+    maxPoints: 4 * MAX_SAMPLES,
+  });
+}
+
 function graph(row: SceneRow, g: RowGeometry, c: Ctx) {
   const { L, R } = relationOf(row);
   if (L.type !== 'Sym' || (L.name !== 'y' && L.name !== 'x'))
@@ -146,11 +171,26 @@ function graph(row: SceneRow, g: RowGeometry, c: Ctx) {
   );
 }
 
+const MAX_SINGULAR = 8;
+
 function implicit(row: SceneRow, g: RowGeometry, c: Ctx) {
   const { L, R } = relationOf(row);
   const H = sub(L, R);
-  g.polylines = marchImplicit(fn2(H, c), c.bounds).polylines;
-  g.singular = findCriticalPoints(criticalFns(H, c), c.bounds, { level: 0 }).map((p) => [p.x, p.y]);
+  // user ranges (`0<=x<=2`) restrict the curve to that window
+  const b = c.bounds;
+  const [x0, x1] = rangeFor(row.ranges, 'x', [b.xmin, b.xmax], c);
+  const [y0, y1] = rangeFor(row.ranges, 'y', [b.ymin, b.ymax], c);
+  if (!(x1 > x0 && y1 > y0)) return;
+  const win = { xmin: x0, xmax: x1, ymin: y0, ymax: y1 };
+  g.polylines = marchImplicit(fn2(H, c), win).polylines;
+  const crit = findCriticalPoints(criticalFns(H, c), win, { level: 0 }).map(
+    (p): [number, number] => [p.x, p.y],
+  );
+  if (crit.length > MAX_SINGULAR) {
+    // many critical points in a row are a whole locus (e.g. a double root), not isolated singularities
+    g.warning =
+      'Luogo singolare non isolato (es. radice doppia): la curva può non essere disegnata';
+  } else g.singular = crit;
 }
 
 function parametric(row: SceneRow, g: RowGeometry, c: Ctx) {
@@ -170,7 +210,8 @@ function parametric(row: SceneRow, g: RowGeometry, c: Ctx) {
     c,
     'default',
   );
-  g.polylines = curve(
+  g.polylines = sampleParam(
+    g,
     (t, o) => {
       o[0] = X(t);
       o[1] = Y(t);
@@ -186,7 +227,8 @@ function polar(row: SceneRow, g: RowGeometry, c: Ctx) {
   const v = row.vars.find((x) => !['x', 'y', 'z', 'T'].includes(x)) ?? 'theta';
   const r = fn1(R, v, c);
   const [t0, t1] = rangeFor(row.ranges, v, [0, TWO_PI], c, 'default');
-  g.polylines = curve(
+  g.polylines = sampleParam(
+    g,
     (t, o) => {
       const rr = r(t);
       o[0] = rr * Math.cos(t);
@@ -209,6 +251,40 @@ function point(row: SceneRow, g: RowGeometry, c: Ctx) {
   g.draggable =
     tuple.items.length === 2 && constFold(a) !== undefined && constFold(b) !== undefined;
   if (row.defines) g.label = row.defines;
+}
+
+/** Field F = (P, Q): about one arrow per 40 px, unit directions + magnitudes (colour/length are chosen by the renderer). */
+function field(row: SceneRow, g: RowGeometry, c: Ctx) {
+  const m = row.clauses[0] as Node;
+  const tuple = m.type === 'Relation' ? (m.operands[1] as Node) : m;
+  if (tuple.type !== 'Tuple' || tuple.items.length !== 2)
+    throw new RowError('Campo piano: servono 2 componenti');
+  const P = fn2(tuple.items[0] as Node, c);
+  const Q = fn2(tuple.items[1] as Node, c);
+  const b = c.bounds;
+  const nx = Math.max(2, Math.min(60, Math.round(((b.xmax - b.xmin) * c.sx) / 40)));
+  const ny = Math.max(2, Math.min(60, Math.round(((b.ymax - b.ymin) * c.sy) / 40)));
+  const O: number[] = [];
+  const D: number[] = [];
+  const M: number[] = [];
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const x = b.xmin + ((i + 0.5) / nx) * (b.xmax - b.xmin);
+      const y = b.ymin + ((j + 0.5) / ny) * (b.ymax - b.ymin);
+      const u = P(x, y);
+      const v = Q(x, y);
+      const mag = Math.hypot(u, v);
+      if (!Number.isFinite(mag) || mag === 0) continue;
+      O.push(x, y);
+      D.push(u / mag, v / mag);
+      M.push(mag);
+    }
+  }
+  g.arrows = {
+    origins: Float32Array.from(O),
+    dirs: Float32Array.from(D),
+    mags: Float32Array.from(M),
+  };
 }
 
 function levelCurves(row: SceneRow, g: RowGeometry, c: Ctx) {
@@ -311,6 +387,9 @@ function buildRow(row: SceneRow, c: Ctx): RowGeometry {
         break;
       case 'point':
         point(row, g, c);
+        break;
+      case 'field2d':
+        field(row, g, c);
         break;
       case 'region2d':
         region(row, g, c);

@@ -212,9 +212,10 @@ describe('curve di livello di f(x,y)', () => {
 });
 
 describe('righe nascoste o non disegnabili', () => {
-  it('3D, campi, parametri non producono geometria 2D', () => {
+  it('3D, EDO e parametri non producono geometria 2D; il campo piano sì', () => {
     const g = scene(['z=x^2', 'F=(y,-x)', 'a=1', "y'=y"]);
-    expect(g.length).toBe(0); // solo i tipi 2D disegnabili sono nella richiesta
+    expect(g.length).toBe(1); // solo il campo F=(y,-x) è un tipo 2D disegnabile
+    expect(g[0]!.arrows).toBeDefined();
   });
 });
 
@@ -228,5 +229,51 @@ describe('explicit parameter ranges override the defaults (regression)', () => {
       return s + l;
     }, 0);
     expect(total).toBeCloseTo(4 * Math.PI, 1);
+  });
+});
+
+describe('user ranges on implicit curves', () => {
+  it('x²+y²=1 with x>=0 draws only the right half (length π)', () => {
+    const g = scene(['x^2+y^2=1, x>=0'], { half: 3 })[0]!;
+    let len = 0;
+    let minX = Infinity;
+    for (const p of g.polylines) {
+      for (let i = 2; i < p.length; i += 2)
+        len += Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!);
+      for (let i = 0; i < p.length; i += 2) minX = Math.min(minX, p[i]!);
+    }
+    expect(len).toBeCloseTo(Math.PI, 1);
+    expect(minX).toBeGreaterThanOrEqual(-1e-9);
+  });
+});
+
+describe('2D vector fields, notes and sampling', () => {
+  it('F=(y,-x): unit arrows tangent to circles, magnitude |(x,y)|', () => {
+    const g = scene(['F=(y,-x)'], { half: 4 })[0]!;
+    const a = g.arrows!;
+    expect(a.mags.length).toBeGreaterThan(30);
+    for (let i = 0; i < a.mags.length; i++) {
+      const x = a.origins[2 * i]!;
+      const y = a.origins[2 * i + 1]!;
+      expect(a.dirs[2 * i]! * x + a.dirs[2 * i + 1]! * y).toBeCloseTo(0, 5);
+      expect(a.mags[i]).toBeCloseTo(Math.hypot(x, y), 4);
+    }
+  });
+
+  it('a double root (x²−... squared) gives an explanatory note, not a string of markers', () => {
+    const g = scene(['x^2=x^3'], { half: 3 })[0]!;
+    expect(g.singular.length).toBeLessThanOrEqual(8);
+    expect(g.warning).toMatch(/non isolato/);
+  });
+
+  it('a very long parameter interval is flagged; a moderate one is sampled densely (sin t over [0,1000])', () => {
+    expect(scene(['(t, sin(t)), 0<=t<=100000'], { half: 3 })[0]!.warning).toMatch(/molto lungo/);
+    const g = scene(['(t, sin(t)), 0<=t<=1000'], { half: 3 })[0]!;
+    expect(g.warning).toBeUndefined();
+    let maxY = 0;
+    for (const p of g.polylines)
+      for (let i = 0; i < p.length; i += 2)
+        if (Math.abs(p[i]!) <= 10) maxY = Math.max(maxY, Math.abs(p[i + 1]!));
+    expect(maxY).toBeGreaterThan(0.99);
   });
 });

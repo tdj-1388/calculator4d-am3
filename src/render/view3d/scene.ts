@@ -172,8 +172,16 @@ function buildRow(row: SceneRow, c: Ctx3): RowGeometry3 {
         const { L, R } = relation(row);
         const H = fn3(sub(L, R), c);
         const n = c.quality;
+        // user ranges (`-4<=z<=4`) cut the surface exactly there: they shrink the sampled box
+        const lim = (name: string, i: number): [number, number] =>
+          rangeFor(row.ranges, name, [c.box.lo[i] as number, c.box.hi[i] as number], c);
+        const [x0, x1] = lim('x', 0);
+        const [y0, y1] = lim('y', 1);
+        const [z0, z1] = lim('z', 2);
+        if (!(x1 > x0 && y1 > y0 && z1 > z0)) throw new RowError('Intervalli vuoti');
+        const ranged: Box3 = { lo: [x0, y0, z0], hi: [x1, y1, z1] };
         // Sign changes only: the zero set must be inside the box. Tight box → full resolution on the object.
-        const box = fitBox(H, c.box) ?? c.box;
+        const box = fitBox(H, ranged) ?? ranged;
         const m = marchTets(H, box, [n, n, n], { normal: numericGradient(H, c) });
         g.meshes.push({ positions: m.positions, normals: m.normals, indices: m.indices });
         break;

@@ -84,3 +84,32 @@ test('tastiera in modalità matematica: inserisce formule composte nel campo att
   await expect(page.getByLabel('Espressione').first()).toHaveValue(/^sin\(x\)\+x\^2$/);
   expect(problems).toEqual([]);
 });
+
+test('tastiera in modalità matematica senza campo attivo: sin → x dà sin(x), Ctrl+Invio nuova riga', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.goto('/');
+  // no click in any field: the keypad types into the last row
+  await key(page, 'sin').click();
+  await key(page, 'x').click();
+  const field = page.locator('math-field').first();
+  await expect
+    .poll(
+      async () => (await field.evaluate((el) => (el as unknown as { value: string }).value)) ?? '',
+    )
+    .toContain('x');
+  // sin(x) was inserted as a well-formed call, not as raw ASCII that fails to parse
+  await expect(page.getByTestId('error')).toHaveCount(0);
+
+  // Ctrl+Enter adds a row and focuses it
+  await field.focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByTestId('row')).toHaveCount(2);
+  await key(page, '1').click();
+  const second = page.locator('math-field').nth(1);
+  await expect
+    .poll(async () => await second.evaluate((el) => (el as unknown as { value: string }).value))
+    .toContain('1');
+  expect(problems).toEqual([]);
+});

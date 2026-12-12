@@ -8,7 +8,7 @@ import type { MeshData, RowGeometry3, SceneResult3 } from '../render/view3d/prot
 import { makeSceneRequest3 } from '../render/view3d/request';
 import { HALF, QUALITY, halfForDistance } from '../render/view3d/defaults';
 import { Axes, boxPlanes, Cage, FieldArrows } from './Decor3D';
-import { colorOf } from './palette';
+import { tint } from './palette';
 import './View3D.css';
 
 function summary(res: SceneResult3) {
@@ -114,7 +114,7 @@ function Scene({
               <SurfaceMesh
                 key={i}
                 mesh={m}
-                color={m.constraint !== undefined ? colorOf(m.constraint) : color}
+                color={m.constraint !== undefined ? tint(color, m.constraint) : color}
                 opacity={opacity}
                 clip={clip}
               />
@@ -238,15 +238,15 @@ export default function View3D({ active }: { active: boolean }) {
     recompute.current();
   }, [rows, sliderValues, time, active, half]);
 
-  const colors = useMemo(() => new Map(rows.map((r, i) => [r.id, colorOf(i)])), [rows]);
+  const colors = useMemo(() => new Map(rows.map((r) => [r.id, r.color])), [rows]);
 
   return (
     <div
       ref={wrap}
       className="view3d"
       data-testid="view3d"
-      role="img"
-      aria-label="Vista grafica 3D: trascina per ruotare, rotellina per ingrandire, tasto destro per spostare"
+      role="group"
+      aria-label="Vista 3D: trascina per ruotare, rotellina per ingrandire, tasto destro per spostare"
     >
       {failure && (
         <div className="viewfail" role="alert">
@@ -308,7 +308,7 @@ export default function View3D({ active }: { active: boolean }) {
             {result.geometry.flatMap((g) =>
               (g.constraints ?? []).map((txt, i) => (
                 <li key={`${g.id}-${i}`}>
-                  <span style={{ background: colorOf(i) }} />
+                  <span style={{ background: tint(colors.get(g.id) ?? '#0072B2', i) }} />
                   {txt}
                 </li>
               )),

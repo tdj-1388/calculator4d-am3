@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { activateField, deactivateField, type FieldHandle, type KeyInsert } from './fieldRegistry';
+import { useMemo } from 'react';
+import {
+  activateField,
+  registerField,
+  releaseField,
+  unregisterField,
+  type FieldHandle,
+  type KeyInsert,
+} from './fieldRegistry';
 
 interface Props {
   rowId: string;
@@ -23,42 +31,49 @@ export function TextInput({ rowId, value, onChange }: Props) {
     }
   }, [value]);
 
-  useEffect(() => () => deactivateField(rowId), [rowId]);
+  const handle: FieldHandle = useMemo(
+    () => ({
+      insert: (k: KeyInsert) => {
+        const el = ref.current;
+        if (!el) return;
+        const { value: v, onChange: change } = latest.current;
+        const s = el.selectionStart ?? v.length;
+        const e = el.selectionEnd ?? v.length;
+        pendingCaret.current = s + k.text.length - (k.back ?? 0);
+        change(v.slice(0, s) + k.text + v.slice(e));
+        el.focus();
+      },
+      backspace: () => {
+        const el = ref.current;
+        if (!el) return;
+        const { value: v, onChange: change } = latest.current;
+        const s = el.selectionStart ?? v.length;
+        const e = el.selectionEnd ?? v.length;
+        if (s !== e) {
+          pendingCaret.current = s;
+          change(v.slice(0, s) + v.slice(e));
+        } else if (s > 0) {
+          pendingCaret.current = s - 1;
+          change(v.slice(0, s - 1) + v.slice(s));
+        }
+        el.focus();
+      },
+      move: (dir) => {
+        const el = ref.current;
+        if (!el) return;
+        const p = Math.max(0, Math.min(el.value.length, (el.selectionStart ?? 0) + dir));
+        el.setSelectionRange(p, p);
+        el.focus();
+      },
+      focus: () => ref.current?.focus(),
+    }),
+    [],
+  );
 
-  const handle: FieldHandle = {
-    insert: (k: KeyInsert) => {
-      const el = ref.current;
-      if (!el) return;
-      const { value: v, onChange: change } = latest.current;
-      const s = el.selectionStart ?? v.length;
-      const e = el.selectionEnd ?? v.length;
-      pendingCaret.current = s + k.text.length - (k.back ?? 0);
-      change(v.slice(0, s) + k.text + v.slice(e));
-      el.focus();
-    },
-    backspace: () => {
-      const el = ref.current;
-      if (!el) return;
-      const { value: v, onChange: change } = latest.current;
-      const s = el.selectionStart ?? v.length;
-      const e = el.selectionEnd ?? v.length;
-      if (s !== e) {
-        pendingCaret.current = s;
-        change(v.slice(0, s) + v.slice(e));
-      } else if (s > 0) {
-        pendingCaret.current = s - 1;
-        change(v.slice(0, s - 1) + v.slice(s));
-      }
-      el.focus();
-    },
-    move: (dir) => {
-      const el = ref.current;
-      if (!el) return;
-      const p = Math.max(0, Math.min(el.value.length, (el.selectionStart ?? 0) + dir));
-      el.setSelectionRange(p, p);
-      el.focus();
-    },
-  };
+  useEffect(() => {
+    registerField(rowId, handle);
+    return () => unregisterField(rowId);
+  }, [rowId, handle]);
 
   return (
     <input
@@ -69,7 +84,8 @@ export function TextInput({ rowId, value, onChange }: Props) {
       autoComplete="off"
       value={value}
       placeholder="es. f(x,y)=x^2-y^2"
-      onFocus={() => activateField(rowId, handle)}
+      onFocus={() => activateField(rowId)}
+      onBlur={() => releaseField(rowId)}
       onChange={(e) => onChange(e.target.value)}
     />
   );

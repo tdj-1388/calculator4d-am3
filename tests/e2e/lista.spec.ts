@@ -73,3 +73,22 @@ test('una sorgente ASCII viene mostrata come formula composta', async ({ page })
     .toBe('x^{2}+\\arcsin\\left(x\\right)-\\frac{1}{x^{2}}');
   expect(problems).toEqual([]);
 });
+
+test('i colori delle righe restano stabili se si elimina una riga precedente', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Testo' }).click();
+  const color = (n: number) =>
+    page
+      .getByTestId('row')
+      .nth(n)
+      .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--row-color'));
+  await page.getByLabel('Espressione').first().fill('y=x');
+  await page.getByRole('button', { name: '+ nuova riga' }).click();
+  await page.getByLabel('Espressione').nth(1).fill('y=2x');
+  await page.getByRole('button', { name: '+ nuova riga' }).click();
+  await page.getByLabel('Espressione').nth(2).fill('y=3x');
+  const third = await color(2);
+  await page.getByRole('button', { name: 'Elimina riga' }).first().click();
+  await expect(page.getByTestId('row')).toHaveCount(2);
+  expect(await color(1)).toBe(third);
+});

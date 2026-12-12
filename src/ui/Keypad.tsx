@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '@state/store';
-import { activeField } from './fieldRegistry';
+import { focusRow, targetField } from './fieldRegistry';
 import { COORD_TABS, DIGITS, FUNCTIONS, OPERATORS, PARAMS, type Key } from './keys';
 import './Keypad.css';
 
@@ -17,24 +17,19 @@ export function Keypad() {
 
   const press = (key: Key) => {
     const st = useStore.getState();
-    const target = activeField();
-    const rowId = target?.rowId ?? st.rows[st.rows.length - 1]!.id;
+    const last = st.rows[st.rows.length - 1]!;
+    const target = targetField(last.id);
+    const rowId = target?.rowId ?? last.id;
     if (target) target.handle.insert(key);
-    else {
-      // no field focused yet: append to the last row (the field re-renders from the source)
-      const row = st.rows.find((r) => r.id === rowId)!;
-      st.setSource(rowId, row.source + key.text);
-    }
+    else st.setSource(rowId, last.source + key.text); // field not mounted yet (MathLive loading)
     if (key.coord) st.setRowCoords(rowId, tab);
   };
   const backspace = () => {
-    const t = activeField();
+    const st = useStore.getState();
+    const last = st.rows[st.rows.length - 1]!;
+    const t = targetField(last.id);
     if (t) t.handle.backspace();
-    else {
-      const st = useStore.getState();
-      const last = st.rows[st.rows.length - 1]!;
-      st.setSource(last.id, last.source.slice(0, -1));
-    }
+    else st.setSource(last.id, last.source.slice(0, -1));
   };
 
   const renderKeys = (keys: Key[], cls = '') =>
@@ -94,7 +89,7 @@ export function Keypad() {
               type="button"
               className="key"
               aria-label="Sposta il cursore a sinistra"
-              onClick={() => activeField()?.handle.move(-1)}
+              onClick={() => targetField(useStore.getState().rows.at(-1)!.id)?.handle.move(-1)}
             >
               ◀
             </button>
@@ -102,7 +97,7 @@ export function Keypad() {
               type="button"
               className="key"
               aria-label="Sposta il cursore a destra"
-              onClick={() => activeField()?.handle.move(1)}
+              onClick={() => targetField(useStore.getState().rows.at(-1)!.id)?.handle.move(1)}
             >
               ▶
             </button>
@@ -112,7 +107,7 @@ export function Keypad() {
             <button
               type="button"
               className="key key--accent"
-              onClick={() => useStore.getState().addRow()}
+              onClick={() => focusRow(useStore.getState().addRow())}
             >
               + riga
             </button>

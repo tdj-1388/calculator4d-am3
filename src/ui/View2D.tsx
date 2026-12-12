@@ -16,7 +16,6 @@ import {
   zoomAt,
   type Viewport,
 } from '../render/view2d/viewport';
-import { colorOf } from './palette';
 import './View2D.css';
 
 interface DragState {
@@ -80,7 +79,7 @@ export function View2D({ active }: { active: boolean }) {
       t,
       vpRef.current,
     );
-    colorsRef.current = new Map(rs.map((r, i) => [r.id, colorOf(i)]));
+    colorsRef.current = new Map(rs.map((r) => [r.id, r.color]));
     void c.request(req).then((res) => {
       busy.current = false;
       if (res) {
@@ -103,6 +102,9 @@ export function View2D({ active }: { active: boolean }) {
           }
         }
         useStore.getState().setSceneErrors(errors);
+        const notes: Record<string, string> = {};
+        for (const g of res.geometry) if (g.warning) notes[g.id] = g.warning;
+        useStore.getState().setSceneNotes(notes);
         if (wrap.current) wrap.current.dataset.scene = JSON.stringify(summary(res));
         dirty.current = true;
       }
@@ -160,7 +162,9 @@ export function View2D({ active }: { active: boolean }) {
       });
       // Draw statistics for the browser performance test (cheap: one array push).
       const w = window as unknown as { __view2dDraws?: number[] };
-      (w.__view2dDraws ??= []).push(performance.now() - t0);
+      const draws = (w.__view2dDraws ??= []);
+      draws.push(performance.now() - t0);
+      if (draws.length > 600) draws.splice(0, draws.length - 600); // bounded: kept only for tests
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -295,15 +299,20 @@ export function View2D({ active }: { active: boolean }) {
       onDoubleClick={() => setView(defaultViewport(vpRef.current.width, vpRef.current.height))}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      role="img"
-      aria-label="Vista grafica 2D: trascina per spostare, rotellina per ingrandire, frecce e +/- da tastiera"
+      role="group"
+      aria-label="Vista 2D"
     >
       {failure && (
         <div className="viewfail" role="alert">
           {failure}
         </div>
       )}
-      <canvas ref={canvas} className="view2d__canvas" />
+      <canvas
+        ref={canvas}
+        className="view2d__canvas"
+        role="img"
+        aria-label="Grafico 2D: trascina per spostare, rotellina per ingrandire, frecce e +/- da tastiera"
+      />
       <div className="view2d__tools" onPointerDown={(e) => e.stopPropagation()}>
         <button
           aria-pressed={locked}
@@ -336,7 +345,11 @@ function summary(res: SceneResult) {
   let points = 0;
   let regions = 0;
   let errors = 0;
+  let arrows = 0;
+  let warnings = 0;
   for (const g of res.geometry) {
+    arrows += g.arrows ? g.arrows.mags.length : 0;
+    if (g.warning) warnings++;
     polylines += g.polylines.length;
     levels += g.levels.length;
     singular += g.singular.length;
@@ -351,6 +364,8 @@ function summary(res: SceneResult) {
     singular,
     points,
     regions,
+    arrows,
+    warnings,
     errors,
     ms: +res.ms.toFixed(1),
   };
